@@ -1,0 +1,118 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Servis ikililerini indir
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/fetch-binaries.sh
+
+      - name: İmza anahtarını hazırla
+        id: ks
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::KEYSTORE_B64 secret'ı yok: debug imzalı ön sürüm üretilecek (güncellemeler farklı imza yüzünden üstüne kurulamaz)."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: APK derle
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ "${{ steps.ks.outputs.signed }}" = "true" ]; then
+            gradle :app:assembleRelease --no-daemon
+          else
+            gradle :app:assembleDebug --no-daemon
+          fi
+
+      - name: APK'ları doğrula ve adlandır
+        id: pack
+        run: |
+          TAG="${GITHUB_REF_NAME:-dev}"
+          if [ "${{ steps.ks.outputs.signed }}" = "true" ]; then dir=release; else dir=debug; fi
+          mkdir -p dist
+          for f in app/build/outputs/apk/$dir/*.apk; do
+            case "$f" in
+              *arm64-v8a*)   abis="arm64-v8a";   name="arm64-v8a" ;;
+              *armeabi-v7a*) abis="armeabi-v7a"; name="armeabi-v7a" ;;
+              *universal*)   abis="arm64-v8a armeabi-v7a"; name="universal" ;;
+              *) continue ;;
+            esac
+            for abi in $abis; do
+              for lib in libfilebrowser.so libcaddy.so libsyncthing.so; do
+                unzip -l "$f" | grep -q "lib/$abi/$lib" || { echo "EKSIK: $f -> $abi/$lib"; exit 1; }
+              done
+            done
+            unzip -l "$f" | grep -q "assets/www/index.html" || { echo "EKSIK: panel arayüzü ($f)"; exit 1; }
+            cp "$f" "dist/PocketLab-$TAG-$name.apk"
+          done
+          ls dist | grep -q . || { echo "APK üretilemedi"; exit 1; }
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          ls -la dist
+
+      - name: Sürüm notunu yaz
+        run: |
+          TAG="${GITHUB_REF_NAME:-dev}"
+          {
+            if [ "${{ steps.ks.outputs.signed }}" != "true" ]; then
+              echo "> ⚠️ **Ön sürüm / test:** bu APK debug anahtarıyla imzalı. Sonraki sürümlere üstüne kurulamayabilir (önce kaldırmak gerekebilir). / Debug-signed test build: later versions may require uninstalling first."
+              echo
+            fi
+            echo "> ⚠️ **Henüz gerçek cihazlarda doğrulanmadı.** Derleme ve APK içeriği otomatik doğrulandı; servislerin telefonlarda ne kadar ayakta kaldığı toplulukla test edilecek. Sonucunu **Cihaz raporu** issue'su ile paylaş. / Builds and APK contents are verified in CI, but real-device behaviour is not yet confirmed — please share a Device report."
+            echo
+            echo "## Hangi dosyayı indireyim? / Which file?"
+            echo "- **arm64-v8a**: 2016 sonrası çoğu telefon / most phones since ~2016"
+            echo "- **armeabi-v7a**: eski 32 bit telefonlar / older 32-bit phones"
+            echo "- **universal**: emin değilsen (iki kat büyük) / if unsure (twice the size)"
+            echo
+            echo "Android 9 veya üzeri / Android 9+. Kurulumdan sonra uygulamayı aç, parolanı belirle, sihirbazı izle. / Open the app, set a password, follow the wizard."
+            echo
+            echo "## İçindeki servis sürümleri / Bundled service versions"
+            echo '```'
+            cat app/binaries.version
+            echo '```'
+            echo
+            echo "Doğrulama için \`SHA256SUMS.txt\` dosyasına bak. / See \`SHA256SUMS.txt\` for checksums."
+          } > notes.md
+
+      - name: Release oluştur
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --title "PocketLab $GITHUB_REF_NAME" --notes-file notes.md --prerelease
+
+      - name: Test çalıştırmasında dosyaları sakla
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketlab-release-dry-run
+          path: dist/*
