@@ -60,8 +60,11 @@ class MainActivity : Activity() {
         val row2 = LinearLayout(this).apply { gravity = Gravity.CENTER }
         row2.addView(button("Pil muafiyeti") { askBatteryExemption() })
         row2.addView(button("Raporu kopyala") { copyReport() })
+        val row3 = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        row3.addView(button("Marka rehberi") { openUrl(Compat.oemGuideUrl()) })
+        row3.addView(button("Raporu GitHub'da paylaş") { openUrl(Report.issueUri(currentReport())) })
 
-        root.addView(status); root.addView(row1); root.addView(row2)
+        root.addView(status); root.addView(row1); root.addView(row2); root.addView(row3)
         root.addView(ScrollView(this).apply { addView(logView) })
         setContentView(root)
     }
@@ -78,19 +81,29 @@ class MainActivity : Activity() {
     private fun batteryExempt(): Boolean =
         (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
 
+    private fun uptimeText(): String {
+        val start = SpikeService.prefs(this).getLong("sessionStart", 0)
+        return if (start == 0L) "-" else formatDuration(System.currentTimeMillis() - start)
+    }
+
+    private fun checks() = Compat.run(this, httpOk, SpikeService.running)
+
+    private fun currentReport(): String =
+        Report.build(this, checks(), uptimeText(), SpikeService.prefs(this).getInt("starts", 0))
+
     private fun render() {
         val p = SpikeService.prefs(this)
-        val start = p.getLong("sessionStart", 0)
-        val up = if (start == 0L) "-" else formatDuration(System.currentTimeMillis() - start)
+        val cs = checks()
         status.text = buildString {
-            appendLine("PocketLab Faz 0")
+            appendLine("PocketLab Faz 0.5")
             appendLine("Cihaz: ${Build.MANUFACTURER} ${Build.MODEL}")
-            appendLine("Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) ABI: ${Build.SUPPORTED_ABIS.first()}")
+            appendLine("Sonuç: ${Compat.verdict(cs)}")
+            cs.forEach { appendLine("${if (it.ok) "✓" else if (it.critical) "✗" else "!"} ${it.name}: ${it.detail}") }
+            appendLine()
             appendLine("Servis: ${if (SpikeService.running) "ÇALIŞIYOR" else "kapalı"}   Süreç: ${if (SpikeService.childAlive) "canlı" else "yok"}")
-            appendLine("HTTP yanıt: ${if (httpOk) "EVET" else "hayır"}   Adres: http://${ip()}:${SpikeService.PORT}")
-            appendLine("Toplam çalışma süresi: $up")
+            appendLine("Adres: http://${ip()}:${SpikeService.PORT}")
+            appendLine("Toplam çalışma süresi: ${uptimeText()}")
             appendLine("Süreç başlatma sayısı: ${p.getInt("starts", 0)}  (1'den fazlaysa öldü demektir)")
-            appendLine("Pil muafiyeti: ${if (batteryExempt()) "var" else "YOK (önce bunu ver)"}")
             p.getString("lastError", null)?.let { appendLine("Son hata: $it") }
         }
         val f = SpikeService.logFile(this)
@@ -112,8 +125,13 @@ class MainActivity : Activity() {
 
     private fun copyReport() {
         val f = SpikeService.logFile(this)
-        val text = status.text.toString() + "\n--- günlük ---\n" + (if (f.exists()) f.readText().takeLast(6000) else "")
+        val text = currentReport() + "\n--- günlük ---\n" + (if (f.exists()) f.readText().takeLast(6000) else "")
         (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("pocketlab", text))
         Toast.makeText(this, "Rapor panoya kopyalandı", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun openUrl(uri: Uri) {
+        try { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+        catch (_: Exception) { Toast.makeText(this, "Tarayıcı açılamadı", Toast.LENGTH_SHORT).show() }
     }
 }

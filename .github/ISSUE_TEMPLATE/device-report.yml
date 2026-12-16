@@ -1,0 +1,36 @@
+name: Cihaz raporu / Device report
+description: PocketLab'ı kendi telefonunda denedin mi? Sonucunu uyumluluk listesine ekleyelim. / Tried PocketLab on your phone? Help us build the compatibility list.
+title: "[Cihaz] "
+labels: ["device-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Uygulamadaki **Raporu GitHub'da paylaş** düğmesi bu formu otomatik doldurur.
+        Rapor IP adresi, seri numarası veya kişisel veri içermez.
+        The in-app **Share report on GitHub** button fills this form for you. The report contains no IP address, serial number or personal data.
+  - type: textarea
+    id: report
+    attributes:
+      label: Rapor / Report
+      description: Uygulamadan kopyalanan rapor. / The report copied from the app.
+      render: yaml
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Sonuç / Result
+      description: Servis telefonda ne kadar ayakta kaldı? / How long did the server stay up?
+      options:
+        - 24 saatten fazla / More than 24 h
+        - Birkaç saat / A few hours
+        - Hemen öldü veya hiç başlamadı / Died immediately or never started
+        - Henüz denemedim / Not tested for long yet
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notlar / Notes
+      description: Yaptığın özel ayarlar (otomatik başlatma, kilitli uygulama vb.). / Any special settings you changed.
