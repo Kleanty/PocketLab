@@ -1,4 +1,4 @@
-package net.pocketlab.spike
+package net.pocketlab.app
 
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
