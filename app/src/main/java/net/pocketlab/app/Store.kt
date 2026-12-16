@@ -65,6 +65,31 @@ object Store {
     fun enabled(ctx: Context, id: String) = p(ctx).getBoolean("enabled_$id", false)
     fun setEnabled(ctx: Context, id: String, v: Boolean) = p(ctx).edit().putBoolean("enabled_$id", v).apply()
 
+    // Genel amaçlı ayar erişimi (uyarı ayarları vb.)
+    fun getInt(ctx: Context, k: String, def: Int) = p(ctx).getInt(k, def)
+    fun putInt(ctx: Context, k: String, v: Int) = p(ctx).edit().putInt(k, v).apply()
+    fun getBool(ctx: Context, k: String, def: Boolean) = p(ctx).getBoolean(k, def)
+    fun putBool(ctx: Context, k: String, v: Boolean) = p(ctx).edit().putBoolean(k, v).apply()
+    fun getStr(ctx: Context, k: String, def: String) = p(ctx).getString(k, def) ?: def
+    fun putStr(ctx: Context, k: String, v: String) = p(ctx).edit().putString(k, v).apply()
+
+    // Tek kullanımlık, kısa ömürlü indirme biletleri (tarayıcı bağlantısı başlık gönderemediği için)
+    private val tickets = ConcurrentHashMap<String, Long>()
+
+    fun newTicket(): String {
+        val b = ByteArray(16).also { rng.nextBytes(it) }
+        val t = b.joinToString("") { "%02x".format(it) }
+        tickets[t] = System.currentTimeMillis() + 60_000
+        return t
+    }
+
+    /** Bileti doğrular ve tüketir. */
+    fun useTicket(t: String?): Boolean {
+        if (t == null) return false
+        val exp = tickets.remove(t) ?: return false
+        return exp >= System.currentTimeMillis()
+    }
+
     fun savedPid(ctx: Context, id: String) = p(ctx).getInt("pid_$id", -1)
     fun setSavedPid(ctx: Context, id: String, pid: Int) = p(ctx).edit().putInt("pid_$id", pid).apply()
 }

@@ -16,10 +16,47 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
 
     private val failures = ArrayDeque<Long>()
 
-    override fun serve(s: IHTTPSession): Response = try {
-        if (s.uri.startsWith("/api/")) api(s) else asset(s.uri)
-    } catch (e: Exception) {
-        json(500, JSONObject().put("error", e.message ?: e.javaClass.simpleName))
+    override fun serve(s: IHTTPSession): Response {
+        // CORS: panel başka bir telefonun API'sine (çoklu telefon izleme) tarayıcıdan bağlanabilsin.
+        // Her uç yine oturum belirteci ister; belirteç çerezle değil başlıkla gönderildiği için CSRF riski yoktur.
+        if (s.method == NanoHTTPD.Method.OPTIONS) return cors(newFixedLengthResponse(Response.Status.OK, "text/plain", ""))
+        val r = try {
+            if (s.uri.startsWith("/api/")) api(s) else asset(s.uri)
+        } catch (e: Exception) {
+            json(500, JSONObject().put("error", e.message ?: e.javaClass.simpleName))
+        }
+        return if (s.uri.startsWith("/api/")) cors(r) else r
+    }
+
+    private fun cors(r: Response): Response {
+        r.addHeader("Access-Control-Allow-Origin", "*")
+        r.addHeader("Access-Control-Allow-Headers", "content-type, x-token")
+        r.addHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        return r
+    }
+
+    /** share klasörünü ZIP olarak akıtır (belleğe yüklemeden). */
+    private fun zipShare(): Response {
+        val dir = Catalog.shareDir(ctx)
+        val pin = java.io.PipedInputStream(64 * 1024)
+        val pout = java.io.PipedOutputStream(pin)
+        Thread {
+            try {
+                java.util.zip.ZipOutputStream(pout).use { z ->
+                    dir.walkTopDown().filter { it.isFile }.forEach { f ->
+                        z.putNextEntry(java.util.zip.ZipEntry(f.relativeTo(dir).path))
+                        f.inputStream().use { it.copyTo(z) }
+                        z.closeEntry()
+                    }
+                }
+            } catch (_: Exception) {
+                try { pout.close() } catch (_: Exception) {}
+            }
+        }.also { it.isDaemon = true }.start()
+        val name = "pocketlab-share-" + java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date()) + ".zip"
+        return newChunkedResponse(Response.Status.OK, "application/zip", pin).also {
+            it.addHeader("Content-Disposition", "attachment; filename=\"$name\"")
+        }
     }
 
     // ---------- yardımcılar ----------
@@ -98,9 +135,30 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
             }
         }
 
+        // Yedek indirme: tarayıcı bağlantısı başlık gönderemez; kısa ömürlü tek kullanımlık bilet kullanılır.
+        if (path == "/api/backup/share.zip") {
+            return if (Store.useTicket(s.parameters["ticket"]?.firstOrNull())) zipShare()
+            else json(401, JSONObject().put("error", "bilet geçersiz veya süresi dolmuş"))
+        }
+
         if (!authed(s)) return json(401, JSONObject().put("error", "oturum gerekli"))
 
         when {
+            path == "/api/alerts" && !post -> return json(200, JSONObject()
+                .put("config", Alerts.config(ctx)).put("history", Alerts.history()))
+
+            path == "/api/alerts/config" && post -> {
+                val err = try { Alerts.setConfig(ctx, body(s)) } catch (e: Exception) { "geçersiz değer" }
+                return if (err != null) json(400, JSONObject().put("error", err)) else json(200, JSONObject().put("ok", true))
+            }
+
+            path == "/api/alerts/test" && post -> {
+                Alerts.send(ctx, "Test uyarısı: PocketLab uyarıları çalışıyor.")
+                return json(200, JSONObject().put("ok", true))
+            }
+
+            path == "/api/backup/ticket" && post -> return json(200, JSONObject().put("ticket", Store.newTicket()))
+
             path == "/api/state" -> return json(200, Stats.state(ctx))
 
             path == "/api/compat" -> {

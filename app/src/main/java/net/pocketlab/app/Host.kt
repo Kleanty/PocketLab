@@ -184,6 +184,7 @@ object Host {
             events.add("panel sunucusu başlatılamadı: ${e.message}")
         }
         if (Store.isSetup(app)) startEnabled(app)
+        Alerts.start(app)
         sampler = Thread {
             while (true) {
                 try { Thread.sleep(3000) } catch (_: InterruptedException) { break }
@@ -200,6 +201,7 @@ object Host {
     fun runningCount() = runners.values.count { it.running }
 
     @Synchronized fun shutdown() {
+        Alerts.stop()
         runners.values.forEach { it.stop() }
         try { api?.stop() } catch (_: Exception) {}
         api = null
