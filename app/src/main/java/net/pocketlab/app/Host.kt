@@ -113,10 +113,16 @@ class Runner(private val ctx: Context, val def: ServiceDef) {
         rssMb = 0; cpuPct = 0.0
     }
 
-    private fun pidOf(p: Process): Int = try {
-        if (Build.VERSION.SDK_INT >= 33) p.pid().toInt()
-        else p.javaClass.getDeclaredField("pid").apply { isAccessible = true }.getInt(p)
-    } catch (_: Exception) { -1 }
+    /** Process.pid() derleme API'sinde görünmüyor; yansıma ile dene, olmazsa eski "pid" alanına düş. */
+    private fun pidOf(p: Process): Int {
+        try {
+            val v = p.javaClass.getMethod("pid").invoke(p)
+            if (v is Number) return v.toInt()
+        } catch (_: Exception) {}
+        return try {
+            p.javaClass.getDeclaredField("pid").apply { isAccessible = true }.getInt(p)
+        } catch (_: Exception) { -1 }
+    }
 
     /** Uygulama süreci öldüyse çocuk süreç portu tutmaya devam edebilir; eski süreci temizle. */
     private fun killStale(binName: String) {
