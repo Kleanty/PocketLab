@@ -1,8 +1,9 @@
-name: build-spike
+name: build
 
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths: ["app/**", "scripts/**", "*.kts", ".github/workflows/build-spike.yml"]
 
 jobs:
@@ -20,7 +21,9 @@ jobs:
         with:
           gradle-version: "8.10.2"
 
-      - name: Statik ikilileri indir
+      - name: Servis ikililerini indir
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/fetch-binaries.sh
 
       - name: Debug APK derle
@@ -28,14 +31,24 @@ jobs:
 
       - name: APK içeriğini doğrula
         run: |
-          apk=app/build/outputs/apk/debug/app-debug.apk
-          unzip -l "$apk" | grep -E "lib/|AndroidManifest"
-          for abi in arm64-v8a armeabi-v7a; do
-            unzip -l "$apk" | grep -q "lib/$abi/libfilebrowser.so" || { echo "EKSIK: $abi ikilisi APK'da yok"; exit 1; }
+          ls -la app/build/outputs/apk/debug/
+          for apk in app/build/outputs/apk/debug/*.apk; do
+            echo "== $apk ($(du -h "$apk" | cut -f1))"
+            case "$apk" in
+              *arm64-v8a*)   abis="arm64-v8a" ;;
+              *armeabi-v7a*) abis="armeabi-v7a" ;;
+              *universal*)   abis="arm64-v8a armeabi-v7a" ;;
+              *) continue ;;
+            esac
+            for abi in $abis; do
+              for lib in libfilebrowser.so libcaddy.so libsyncthing.so; do
+                unzip -l "$apk" | grep -q "lib/$abi/$lib" || { echo "EKSIK: $abi/$lib"; exit 1; }
+              done
+            done
+            unzip -l "$apk" | grep -q "assets/www/index.html" || { echo "EKSIK: panel arayüzü"; exit 1; }
           done
-          echo "APK boyutu: $(du -h "$apk" | cut -f1)"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: pocketlab-spike-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: pocketlab-apks
+          path: app/build/outputs/apk/debug/*.apk

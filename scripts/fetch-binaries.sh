@@ -1,29 +1,65 @@
 #!/usr/bin/env bash
-# File Browser'ın resmi Linux ikililerini indirir ve APK'ya girecek şekilde jniLibs içine koyar.
-# ikili -> lib<ad>.so adıyla: Android kurulumda bunu nativeLibraryDir'e çıkarır ve oradan çalıştırılabilir.
+# Servis ikililerini resmi sürümlerden indirir ve APK'ya girecek şekilde jniLibs içine koyar.
+# İkili -> lib<ad>.so adıyla: Android kurulumda bunu nativeLibraryDir'e çıkarır ve oradan çalıştırılabilir.
+# Sürümleri sabitlemek için: FB_VERSION, CADDY_VERSION, SYNCTHING_VERSION (örn. v1.29.7). Boşsa son sürüm.
 set -euo pipefail
-
 cd "$(dirname "$0")/.."
-VERSION="${FB_VERSION:-latest}"   # örn. FB_VERSION=v2.31.2 ile sabitlenebilir
-if [ "$VERSION" = "latest" ]; then
-  BASE="https://github.com/filebrowser/filebrowser/releases/latest/download"
-else
-  BASE="https://github.com/filebrowser/filebrowser/releases/download/$VERSION"
-fi
 
-declare -A MAP=( [arm64]=arm64-v8a [armv7]=armeabi-v7a )
+AUTH=()
+[ -n "${GITHUB_TOKEN:-}" ] && AUTH=(-H "Authorization: Bearer $GITHUB_TOKEN")
+
+latest() {  # latest <owner/repo> -> etiket adı
+  curl -fsSL --retry 3 "${AUTH[@]}" "https://api.github.com/repos/$1/releases/latest" \
+    | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/'
+}
+
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+: > app/binaries.version
 
-for arch in "${!MAP[@]}"; do
-  abi="${MAP[$arch]}"
-  echo ">> $arch -> $abi"
-  curl -fsSL --retry 3 -o "$tmp/$arch.tgz" "$BASE/linux-$arch-filebrowser.tar.gz"
-  mkdir -p "$tmp/$arch"
-  tar -xzf "$tmp/$arch.tgz" -C "$tmp/$arch" filebrowser
-  out="app/src/main/jniLibs/$abi"
-  mkdir -p "$out"
-  install -m 0755 "$tmp/$arch/filebrowser" "$out/libfilebrowser.so"
-  sha256sum "$out/libfilebrowser.so"
+put() {  # put <abi> <kaynak-dosya> <lib-adı>
+  mkdir -p "app/src/main/jniLibs/$1"
+  install -m 0755 "$2" "app/src/main/jniLibs/$1/$3"
+  echo "  $1/$3  $(sha256sum "$2" | cut -c1-16)…"
+}
+
+fetch() {  # fetch <url> <çıktı>
+  curl -fsSL --retry 5 --retry-all-errors -o "$2" "$1"
+}
+
+# --- File Browser ---
+FB="${FB_VERSION:-}"
+if [ -z "$FB" ]; then FB="$(latest filebrowser/filebrowser)"; fi
+echo ">> File Browser $FB"
+for pair in arm64:arm64-v8a armv7:armeabi-v7a; do
+  arch="${pair%%:*}"; abi="${pair##*:}"; d="$tmp/fb-$arch"; mkdir -p "$d"
+  fetch "https://github.com/filebrowser/filebrowser/releases/download/$FB/linux-$arch-filebrowser.tar.gz" "$d.tgz"
+  tar -xzf "$d.tgz" -C "$d" filebrowser
+  put "$abi" "$d/filebrowser" libfilebrowser.so
 done
-echo "$VERSION $(date -u +%FT%TZ)" > app/binaries.version
-echo "Tamam."
+echo "filebrowser $FB" >> app/binaries.version
+
+# --- Caddy ---
+CD="${CADDY_VERSION:-}"
+if [ -z "$CD" ]; then CD="$(latest caddyserver/caddy)"; fi
+echo ">> Caddy $CD"
+for pair in arm64:arm64-v8a armv7:armeabi-v7a; do
+  arch="${pair%%:*}"; abi="${pair##*:}"; d="$tmp/caddy-$arch"; mkdir -p "$d"
+  fetch "https://github.com/caddyserver/caddy/releases/download/$CD/caddy_${CD#v}_linux_$arch.tar.gz" "$d.tgz"
+  tar -xzf "$d.tgz" -C "$d" caddy
+  put "$abi" "$d/caddy" libcaddy.so
+done
+echo "caddy $CD" >> app/binaries.version
+
+# --- Syncthing (arm64 -> linux-arm64, armv7 -> linux-arm) ---
+ST="${SYNCTHING_VERSION:-}"
+if [ -z "$ST" ]; then ST="$(latest syncthing/syncthing)"; fi
+echo ">> Syncthing $ST"
+for pair in arm64:arm64-v8a arm:armeabi-v7a; do
+  arch="${pair%%:*}"; abi="${pair##*:}"; d="$tmp/st-$arch"; mkdir -p "$d"
+  fetch "https://github.com/syncthing/syncthing/releases/download/$ST/syncthing-linux-$arch-$ST.tar.gz" "$d.tgz"
+  tar -xzf "$d.tgz" -C "$d" --strip-components=1 --wildcards '*/syncthing'
+  put "$abi" "$d/syncthing" libsyncthing.so
+done
+echo "syncthing $ST" >> app/binaries.version
+
+echo "--- app/binaries.version ---"; cat app/binaries.version

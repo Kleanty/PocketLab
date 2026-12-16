@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>PocketLab</title>
+<style>
+:root{
+  --bg:#0f1115; --card:#181b22; --line:#262b35; --text:#e8eaf0; --mute:#8b93a4;
+  --accent:#4cc38a; --warn:#e8a33d; --bad:#e5594f; --btn:#232834;
+}
+@media (prefers-color-scheme: light){
+  :root{ --bg:#f4f5f8; --card:#fff; --line:#e1e4ea; --text:#161a22; --mute:#657085; --btn:#eceef3; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Roboto,sans-serif}
+#app{display:flex;flex-direction:column;height:100%}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px}
+header h1{font-size:18px;margin:0;letter-spacing:.2px}
+header small{color:var(--mute)}
+#pages{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#pages::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;scroll-snap-align:start;overflow-y:auto;padding:4px 16px 16px}
+nav{display:flex;border-top:1px solid var(--line);background:var(--card)}
+nav button{flex:1;background:none;border:0;color:var(--mute);padding:12px 4px 10px;font:inherit;font-size:12px}
+nav button.on{color:var(--accent);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.card h2{font-size:13px;margin:0 0 10px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat b{display:block;font-size:20px}
+.stat span{color:var(--mute);font-size:12px}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar i.warn{background:var(--warn)} .bar i.bad{background:var(--bad)}
+.svc{display:flex;gap:12px;align-items:flex-start}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute);margin-top:6px;flex:none}
+.dot.on{background:var(--accent)} .dot.err{background:var(--bad)}
+.svc .main{flex:1;min-width:0}
+.svc .name{font-weight:600}
+.svc .desc{color:var(--mute);font-size:13px}
+.svc .meta{color:var(--mute);font-size:12px;margin-top:4px}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--warn);color:var(--warn);border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button.b{background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit;font-size:13px}
+button.b.pri{background:var(--accent);color:#08140e;border-color:transparent;font-weight:600}
+button.b.dang{color:var(--bad)}
+button.b:disabled{opacity:.5}
+.sw{position:relative;width:46px;height:28px;flex:none}
+.sw input{opacity:0;width:100%;height:100%;position:absolute;margin:0;z-index:2}
+.sw i{position:absolute;inset:0;background:var(--line);border-radius:14px;transition:.15s}
+.sw i::after{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+.sw input:checked + i{background:var(--accent)} .sw input:checked + i::after{left:21px}
+.chk{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.chk:last-child{border:0}
+.chk .i{width:18px;flex:none;font-weight:700}
+.ok{color:var(--accent)} .no{color:var(--bad)} .maybe{color:var(--warn)}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:55vh;overflow:auto;margin:8px 0 0}
+select,input[type=password]{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+.modal{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 20px 24px;display:none}
+.modal.show{display:block}
+.modal h2{font-size:22px;margin:8px 0}
+.modal p{color:var(--mute)}
+.err-t{color:var(--bad);min-height:1.3em;font-size:13px;margin:8px 0}
+.empty{color:var(--mute);text-align:center;padding:30px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>PocketLab</h1><small id="hdr"></small></header>
+  <div id="pages">
+    <section class="page" id="p-home"></section>
+    <section class="page" id="p-svc"></section>
+    <section class="page" id="p-log"></section>
+    <section class="page" id="p-set"></section>
+  </div>
+  <nav id="nav"></nav>
+</div>
+
+<div class="modal" id="auth"></div>
+<div class="modal" id="wizard"></div>
+
+<script>
+"use strict";
+/* ---------- dil ---------- */
+const L = {
+tr:{home:"Ana",svc:"Servisler",log:"Günlük",set:"Ayarlar",ram:"RAM",storage:"Depolama",battery:"Pil",temp:"Sıcaklık",net:"Ağ (açılıştan beri)",
+ uptime:"Çalışma süresi",device:"Cihaz",address:"Adres",free:"boş",charging:"şarjda",running:"çalışıyor",stopped:"kapalı",unavailable:"bu mimaride yok",
+ open:"Aç",restart:"Yeniden başlat",logs:"Günlük",lanOff:"yalnızca bu telefondan erişilir",experimental:"deneysel",lastExit:"son çıkış",starts:"başlatma",
+ setupTitle:"Hoş geldin",setupText:"Sunucunu korumak için bir parola belirle. Bu parola panele ve File Browser'a giriş için kullanılır.",
+ setupLan:"İlk kurulum yalnızca telefondaki uygulamadan yapılabilir. Uygulamayı telefonda aç.",
+ password:"Parola",min:"en az {n} karakter",create:"Parolayı oluştur",loginTitle:"Giriş",login:"Giriş yap",
+ wizTitle:"Telefonu sunucuya hazırla",wizText:"Android arka plandaki uygulamaları kapatmayı sever. Aşağıdaki ayarlar sunucunun ayakta kalması için gerekli.",
+ fix:"Düzelt",guide:"Marka rehberi",autostart:"Telefon açılınca otomatik başlat",done:"Bitti",verdict:"Uyumluluk",
+ report:"Raporu kopyala",share:"GitHub'da paylaş",changePw:"Parolayı değiştir",newPw:"Yeni parola",save:"Kaydet",saved:"Kaydedildi",copied:"Kopyalandı",
+ selectSvc:"Servis seç",noLog:"(henüz günlük yok)",compat:"Uyumluluk testi",deviceInfo:"Cihaz",wizardAgain:"Kurulum sihirbazını aç",
+ wrongPw:"Parola yanlış",net_err:"Panele ulaşılamıyor",lan_note:"Başka cihazdan bu paneli açmak için tarayıcıya adresi yaz:"},
+en:{home:"Home",svc:"Services",log:"Logs",set:"Settings",ram:"RAM",storage:"Storage",battery:"Battery",temp:"Temp",net:"Network (since boot)",
+ uptime:"Uptime",device:"Device",address:"Address",free:"free",charging:"charging",running:"running",stopped:"stopped",unavailable:"not available on this ABI",
+ open:"Open",restart:"Restart",logs:"Logs",lanOff:"reachable from this phone only",experimental:"experimental",lastExit:"last exit",starts:"starts",
+ setupTitle:"Welcome",setupText:"Set a password to protect your server. It is used for the panel and for File Browser.",
+ setupLan:"First-time setup can only be done in the app on the phone itself. Open the app on the phone.",
+ password:"Password",min:"at least {n} characters",create:"Create password",loginTitle:"Sign in",login:"Sign in",
+ wizTitle:"Get this phone ready to be a server",wizText:"Android likes to kill background apps. The settings below keep your server alive.",
+ fix:"Fix",guide:"Brand guide",autostart:"Start automatically when the phone boots",done:"Done",verdict:"Compatibility",
+ report:"Copy report",share:"Share on GitHub",changePw:"Change password",newPw:"New password",save:"Save",saved:"Saved",copied:"Copied",
+ selectSvc:"Choose service",noLog:"(no logs yet)",compat:"Compatibility test",deviceInfo:"Device",wizardAgain:"Open setup wizard",
+ wrongPw:"Wrong password",net_err:"Cannot reach the panel",lan_note:"To open this panel from another device, enter this address in a browser:"}
+};
+const lang = (navigator.language||"en").toLowerCase().startsWith("tr") ? "tr" : "en";
+document.documentElement.lang = lang;
+const t = (k,v) => { let s = (L[lang][k] ?? L.en[k] ?? k); if (v) for (const x in v) s = s.replace("{"+x+"}", v[x]); return s; };
+
+/* ---------- yardımcılar ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bridge = window.Android || null;
+let token = null; try { token = localStorage.getItem("pl_token"); } catch(e){}
+let state = null, compat = null, logSel = null, page = 0;
+
+async function api(path, opt = {}) {
+  const h = {"Content-Type":"application/json"}; if (token) h["x-token"] = token;
+  const r = await fetch(path, {method: opt.body ? "POST" : (opt.method||"GET"), headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined});
+  let j = {}; try { j = await r.json(); } catch(e){}
+  if (r.status === 401 && path !== "/api/auth/login") { showAuth(); throw new Error("auth"); }
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+function saveToken(tk){ token = tk; try { localStorage.setItem("pl_token", tk); } catch(e){} }
+function openUrl(u){ if (bridge) bridge.openUrl(u); else window.open(u, "_blank"); }
+function copy(txt){ if (bridge) bridge.copy(txt); else navigator.clipboard && navigator.clipboard.writeText(txt); }
+const fmtUp = s => { const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60); return (d?d+"g ":"")+h+"s "+m+"dk"; };
+const gb = mb => (mb/1024).toFixed(1)+" GB";
+function bar(p){ p=Math.max(0,Math.min(100,p)); return `<div class="bar"><i class="${p>90?"bad":p>75?"warn":""}" style="width:${p}%"></i></div>`; }
+
+/* ---------- yapı ---------- */
+const tabs = ["home","svc","log","set"];
+$("#nav").innerHTML = tabs.map((k,i)=>`<button data-i="${i}">${t(k)}</button>`).join("");
+$("#nav").addEventListener("click", e => { const b=e.target.closest("button"); if(b) goPage(+b.dataset.i); });
+function goPage(i){ const p=$("#pages"); p.scrollTo({left:i*p.clientWidth,behavior:"smooth"}); }
+$("#pages").addEventListener("scroll", () => {
+  const p=$("#pages"); page = Math.round(p.scrollLeft/p.clientWidth);
+  document.querySelectorAll("#nav button").forEach((b,i)=>b.classList.toggle("on",i===page));
+});
+document.querySelectorAll("#nav button")[0].classList.add("on");
+
+/* ---------- kimlik doğrulama ---------- */
+async function showAuth() {
+  const st = await fetch("/api/auth/status", {headers: token?{"x-token":token}:{}}).then(r=>r.json());
+  if (st.authed) { hideAuth(); return start(); }
+  const m = $("#auth"); m.classList.add("show");
+  if (!st.setup) {
+    if (!st.local) { m.innerHTML = `<h2>${t("setupTitle")}</h2><p>${t("setupLan")}</p>`; return; }
+    m.innerHTML = `<h2>${t("setupTitle")}</h2><p>${t("setupText")}</p>
+      <input type="password" id="pw" placeholder="${t("password")} (${t("min",{n:st.minPassword})})" autocomplete="new-password">
+      <div class="err-t" id="aerr"></div><button class="b pri" id="go">${t("create")}</button>`;
+    $("#go").onclick = async () => {
+      try { const r = await api("/api/auth/setup",{body:{password:$("#pw").value}}); saveToken(r.token); hideAuth(); await start(true); }
+      catch(e){ $("#aerr").textContent = e.message; }
+    };
+  } else {
+    m.innerHTML = `<h2>${t("loginTitle")}</h2>
+      <input type="password" id="pw" placeholder="${t("password")}" autocomplete="current-password">
+      <div class="err-t" id="aerr"></div><button class="b pri" id="go">${t("login")}</button>`;
+    $("#go").onclick = async () => {
+      try { const r = await api("/api/auth/login",{body:{password:$("#pw").value}}); saveToken(r.token); hideAuth(); await start(); }
+      catch(e){ $("#aerr").textContent = e.message === "parola yanlış" ? t("wrongPw") : e.message; }
+    };
+    $("#pw").addEventListener("keydown", e => { if (e.key==="Enter") $("#go").click(); });
+  }
+}
+function hideAuth(){ $("#auth").classList.remove("show"); }
+
+/* ---------- sihirbaz ---------- */
+async function wizard() {
+  const m = $("#wizard"); m.classList.add("show");
+  compat = await api("/api/compat");
+  const fixes = {"Pil muafiyeti": () => bridge && bridge.requestBattery(), "Bildirim izni": () => bridge && bridge.requestNotifications()};
+  const rows = compat.checks.map((c,i) => {
+    const ic = c.ok ? `<span class="i ok">✓</span>` : c.critical ? `<span class="i no">✗</span>` : `<span class="i maybe">!</span>`;
+    const fix = !c.ok && fixes[c.name] && bridge ? `<button class="b" data-fix="${i}">${t("fix")}</button>` : "";
+    return `<div class="chk">${ic}<div style="flex:1"><b>${esc(c.name)}</b><br><span style="color:var(--mute);font-size:13px">${esc(c.detail)}</span></div>${fix}</div>`;
+  }).join("");
+  m.innerHTML = `<h2>${t("wizTitle")}</h2><p>${t("wizText")}</p>
+    <div class="card">${rows}</div>
+    <div class="card"><div class="svc"><div class="main"><b>${t("autostart")}</b></div>
+      <label class="sw"><input type="checkbox" id="auto" ${state && state.autostart?"checked":""}><i></i></label></div></div>
+    <div class="row"><button class="b" id="oem">${t("guide")}</button><button class="b" id="refresh">↻</button><button class="b pri" id="fin">${t("done")}</button></div>`;
+  m.querySelectorAll("[data-fix]").forEach(b => b.onclick = () => fixes[compat.checks[+b.dataset.fix].name]());
+  $("#oem").onclick = () => openUrl(compat.oemGuide);
+  $("#refresh").onclick = wizard;
+  $("#auto").onchange = e => api("/api/settings",{body:{autostart:e.target.checked}});
+  $("#fin").onclick = async () => { await api("/api/settings",{body:{wizardDone:true}}); m.classList.remove("show"); refresh(); };
+}
+
+/* ---------- sayfalar ---------- */
+function renderHome(){
+  const d = state.device;
+  const ramUsed = d.ramTotalMb - d.ramFreeMb, ramP = ramUsed*100/d.ramTotalMb;
+  const stUsed = d.storageTotalMb - d.storageFreeMb, stP = stUsed*100/d.storageTotalMb;
+  const tp = d.batteryTemp;
+  $("#p-home").innerHTML = `
+  <div class="card"><h2>${t("deviceInfo")}</h2>
+    <b>${esc(d.model)}</b><br><span style="color:var(--mute)">Android ${esc(d.android)} · ${esc(d.abi)}</span></div>
+  <div class="grid">
+    <div class="card stat"><span>${t("ram")}</span><b>${gb(ramUsed)}</b><span>/ ${gb(d.ramTotalMb)}</span>${bar(ramP)}</div>
+    <div class="card stat"><span>${t("storage")}</span><b>${gb(stUsed)}</b><span>/ ${gb(d.storageTotalMb)}</span>${bar(stP)}</div>
+    <div class="card stat"><span>${t("battery")}</span><b>${d.batteryPct}%</b><span>${d.charging?t("charging"):""}</span><div class="bar"><i style="width:${Math.max(0,d.batteryPct)}%"></i></div></div>
+    <div class="card stat"><span>${t("temp")}</span><b style="color:${tp>=42?"var(--bad)":tp>=38?"var(--warn)":"inherit"}">${tp>0?tp.toFixed(1)+"°C":"—"}</b><span>${t("battery")}</span></div>
+  </div>
+  <div class="card"><h2>${t("uptime")}</h2><b style="font-size:20px">${fmtUp(d.uptimeSec)}</b></div>
+  <div class="card"><h2>${t("net")}</h2>↓ ${d.rxMb} MB &nbsp; ↑ ${d.txMb} MB</div>
+  <div class="card"><h2>${t("address")}</h2>${d.ip?`<p style="margin:0 0 6px;color:var(--mute);font-size:13px">${t("lan_note")}</p><b>http://${esc(d.ip)}:${state.panelPort}</b>`:"—"}</div>`;
+}
+
+function svcHost(){ return location.hostname || "127.0.0.1"; }
+function renderSvc(){
+  $("#p-svc").innerHTML = state.services.map(s => {
+    const dot = s.running ? "on" : (s.enabled && s.lastExit ? "err" : "");
+    const meta = s.running ? `pid ${s.pid} · ${s.rssMb} MB · CPU ${s.cpuPct}% · :${s.port}`
+      : s.available ? (s.lastExit ? `${t("lastExit")}: ${esc(s.lastExit)}` : t("stopped")) : t("unavailable");
+    const link = s.running ? `<button class="b" data-open="${s.id}">${t("open")}</button>` : "";
+    return `<div class="card"><div class="svc"><div class="dot ${dot}"></div>
+      <div class="main"><div class="name">${esc(s.name)}${s.experimental?`<span class="tag">${t("experimental")}</span>`:""}</div>
+      <div class="desc">${esc(s.desc)}</div>
+      <div class="meta">${meta}${!s.lan?` · ${t("lanOff")}`:""}</div>
+      <div class="row">${link}${s.running?`<button class="b" data-restart="${s.id}">${t("restart")}</button>`:""}
+        <button class="b" data-log="${s.id}">${t("logs")}</button></div></div>
+      <label class="sw"><input type="checkbox" data-toggle="${s.id}" ${s.enabled?"checked":""} ${s.available?"":"disabled"}><i></i></label>
+    </div></div>`;
+  }).join("");
+}
+$("#p-svc").addEventListener("change", async e => {
+  const id = e.target.dataset.toggle; if (!id) return;
+  await api(`/api/service/${id}/${e.target.checked?"start":"stop"}`, {body:{}}); setTimeout(refresh, 800);
+});
+$("#p-svc").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.open){ const s = state.services.find(x=>x.id===b.dataset.open); openUrl(`http://${svcHost()}:${s.port}/`); }
+  if (b.dataset.restart){ b.disabled = true; await api(`/api/service/${b.dataset.restart}/restart`,{body:{}}); setTimeout(refresh,1500); }
+  if (b.dataset.log){ logSel = b.dataset.log; goPage(2); loadLog(); }
+});
+
+async function loadLog(){
+  const opts = ['<option value="_events">PocketLab</option>'].concat(state.services.map(s=>`<option value="${s.id}" ${s.id===logSel?"selected":""}>${esc(s.name)}</option>`)).join("");
+  if (!$("#logsel")) $("#p-log").innerHTML = `<div class="card"><select id="logsel">${opts}</select><pre id="logbox"></pre></div>`;
+  const sel = logSel || "_events"; $("#logsel").value = sel;
+  const r = sel === "_events" ? await api("/api/events") : await api(`/api/service/${sel}/log`);
+  $("#logbox").textContent = r.lines.length ? r.lines.join("\n") : t("noLog");
+}
+$("#p-log").addEventListener("change", e => { if (e.target.id==="logsel"){ logSel = e.target.value==="_events"?null:e.target.value; loadLog(); }});
+
+async function renderSet(){
+  compat = await api("/api/compat");
+  const rows = compat.checks.map(c => `<div class="chk"><span class="i ${c.ok?"ok":c.critical?"no":"maybe"}">${c.ok?"✓":c.critical?"✗":"!"}</span>
+    <div><b>${esc(c.name)}</b><br><span style="color:var(--mute);font-size:13px">${esc(c.detail)}</span></div></div>`).join("");
+  $("#p-set").innerHTML = `
+  <div class="card"><h2>${t("compat")}</h2><p style="margin:0 0 8px"><b>${esc(compat.verdict)}</b></p>${rows}
+    <div class="row"><button class="b" id="s-wiz">${t("wizardAgain")}</button><button class="b" id="s-oem">${t("guide")}</button></div></div>
+  <div class="card"><div class="svc"><div class="main"><b>${t("autostart")}</b></div>
+    <label class="sw"><input type="checkbox" id="s-auto" ${state.autostart?"checked":""}><i></i></label></div></div>
+  <div class="card"><h2>${t("changePw")}</h2>
+    <input type="password" id="s-pw" placeholder="${t("newPw")}" autocomplete="new-password"><div class="err-t" id="s-err"></div>
+    <button class="b" id="s-save">${t("save")}</button></div>
+  <div class="card"><div class="row" style="margin:0"><button class="b" id="s-copy">${t("report")}</button><button class="b" id="s-share">${t("share")}</button></div></div>`;
+  $("#s-wiz").onclick = wizard; $("#s-oem").onclick = () => openUrl(compat.oemGuide);
+  $("#s-auto").onchange = e => api("/api/settings",{body:{autostart:e.target.checked}});
+  $("#s-save").onclick = async () => {
+    try { const r = await api("/api/auth/password",{body:{password:$("#s-pw").value}}); saveToken(r.token); $("#s-pw").value=""; $("#s-err").textContent=t("saved"); }
+    catch(e){ $("#s-err").textContent = e.message; }
+  };
+  $("#s-copy").onclick = async () => { const r = await api("/api/report"); copy(r.report); $("#s-copy").textContent = t("copied"); };
+  $("#s-share").onclick = async () => { const r = await api("/api/report"); openUrl(r.issueUrl); };
+}
+
+/* ---------- döngü ---------- */
+let timer = null, setRendered = false;
+async function refresh(){
+  try {
+    state = await api("/api/state");
+    $("#hdr").textContent = state.device.model;
+    renderHome(); renderSvc();
+    if (page === 2) loadLog();
+    if (page === 3 && !setRendered) { setRendered = true; renderSet(); }
+    if (page !== 3) setRendered = false;
+  } catch(e){ if (e.message !== "auth") $("#hdr").textContent = t("net_err"); }
+}
+async function start(first){
+  await refresh();
+  if (!state) return;
+  if (first || !state.wizardDone) wizard();
+  clearInterval(timer); timer = setInterval(refresh, 3000);
+}
+showAuth();
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+package net.pocketlab.app
+
+import android.content.Context
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/** Kataloğdaki bir servis. [lib] APK içinde lib<ad>.so olarak gelen statik ikilinin adıdır. */
+data class ServiceDef(
+    val id: String,
+    val name: String,
+    val desc: String,
+    val lib: String,
+    val port: Int,
+    val experimental: Boolean = false,
+    /** false ise servis yalnızca telefonun kendisinden (127.0.0.1) erişilebilir; kendi kimlik doğrulaması olmayanlar için. */
+    val lan: Boolean = true
+)
+
+object Catalog {
+    val all = listOf(
+        ServiceDef("filebrowser", "File Browser", "Telefondaki dosyalarına tarayıcıdan eriş, yükle, indir.", "libfilebrowser.so", 8080),
+        ServiceDef("caddy", "Caddy (web sitesi)", "share/www klasörünü web sitesi olarak yayınlar.", "libcaddy.so", 8081),
+        ServiceDef("syncthing", "Syncthing", "Cihazlar arası dosya eşitleme. Deneysel: DNS gerektiren özellikler Android'de sınırlı olabilir.",
+            "libsyncthing.so", 8384, experimental = true, lan = false)
+    )
+
+    fun byId(id: String) = all.firstOrNull { it.id == id }
+
+    fun bin(ctx: Context, d: ServiceDef) = File(ctx.applicationInfo.nativeLibraryDir, d.lib)
+    fun dataDir(ctx: Context, d: ServiceDef) = File(ctx.filesDir, "svc/${d.id}").apply { mkdirs() }
+    fun shareDir(ctx: Context) = File(ctx.filesDir, "share").apply { mkdirs() }
+    fun wwwDir(ctx: Context) = File(shareDir(ctx), "www").apply { mkdirs() }
+
+    fun args(ctx: Context, d: ServiceDef): List<String> = when (d.id) {
+        "filebrowser" -> listOf(
+            "-a", "0.0.0.0", "-p", d.port.toString(),
+            "-r", shareDir(ctx).absolutePath,
+            "-d", File(dataDir(ctx, d), "filebrowser.db").absolutePath
+        )
+        "caddy" -> listOf("file-server", "--listen", ":${d.port}", "--root", wwwDir(ctx).absolutePath)
+        "syncthing" -> listOf(
+            "serve", "--no-browser", "--no-restart", "--no-upgrade",
+            "--home", dataDir(ctx, d).absolutePath,
+            "--gui-address", "127.0.0.1:${d.port}"
+        )
+        else -> emptyList()
+    }
+
+    /** Go ikilileri Android'de HOME / XDG dizinlerine ihtiyaç duyar. */
+    fun env(ctx: Context, d: ServiceDef): Map<String, String> {
+        val dir = dataDir(ctx, d).absolutePath
+        return mapOf(
+            "HOME" to dir,
+            "XDG_DATA_HOME" to "$dir/data",
+            "XDG_CONFIG_HOME" to "$dir/config",
+            "TMPDIR" to ctx.cacheDir.absolutePath
+        )
+    }
+
+    /** Başlatmadan hemen önce çalışır (ilk kurulum işleri). */
+    fun prepare(ctx: Context, d: ServiceDef) {
+        if (d.id == "caddy") {
+            val index = File(wwwDir(ctx), "index.html")
+            if (!index.exists()) {
+                index.writeText("<!doctype html><meta charset=utf-8><title>PocketLab</title>" +
+                    "<h1>PocketLab çalışıyor</h1><p>Bu sayfayı değiştirmek için share/www/index.html dosyasını düzenle.</p>")
+            }
+        }
+    }
+
+    /** Panel parolası belirlenince/değişince File Browser kullanıcısını aynı parolayla (yeniden) oluşturur. */
+    fun onPasswordSet(ctx: Context, pw: String, log: (String) -> Unit) {
+        val fb = byId("filebrowser") ?: return
+        val bin = bin(ctx, fb)
+        if (!bin.exists()) { log("File Browser ikilisi yok, kullanıcı oluşturulamadı"); return }
+        val dir = dataDir(ctx, fb)
+        val db = File(dir, "filebrowser.db")
+        db.delete()
+        val env = env(ctx, fb)
+        val ok1 = runOnce(listOf(bin.absolutePath, "config", "init", "-d", db.absolutePath), dir, env, log)
+        val ok2 = runOnce(listOf(bin.absolutePath, "users", "add", "admin", pw, "--perm.admin", "-d", db.absolutePath), dir, env, log)
+        log("File Browser kullanıcısı: ${if (ok1 && ok2) "hazır (kullanıcı adı: admin, parola: panel parolası)" else "OLUŞTURULAMADI"}")
+    }
+
+    private fun runOnce(cmd: List<String>, dir: File, env: Map<String, String>, log: (String) -> Unit): Boolean = try {
+        val pb = ProcessBuilder(cmd).directory(dir).redirectErrorStream(true)
+        pb.environment().putAll(env)
+        val p = pb.start()
+        val out = p.inputStream.bufferedReader().readText()
+        val done = p.waitFor(20, TimeUnit.SECONDS)
+        if (!done) p.destroyForcibly()
+        val ok = done && p.exitValue() == 0
+        // Parolayı günlüğe yazmamak için komut satırını değil yalnızca çıktıyı (parolasız) kaydet.
+        if (!ok) log("komut başarısız: ${cmd.getOrNull(1)} ${cmd.getOrNull(2)}: ${out.take(200)}")
+        ok
+    } catch (e: Exception) {
+        log("komut çalıştırılamadı: ${e.javaClass.simpleName}: ${e.message}")
+        false
+    }
+}
