@@ -9,8 +9,12 @@ AUTH=()
 [ -n "${GITHUB_TOKEN:-}" ] && AUTH=(-H "Authorization: Bearer $GITHUB_TOKEN")
 
 latest() {  # latest <owner/repo> -> etiket adı
-  curl -fsSL --retry 3 "${AUTH[@]}" "https://api.github.com/repos/$1/releases/latest" \
-    | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/'
+  # Önce çıktıyı yakala: "curl | grep -m1" boruyu erken kapatıp pipefail altında curl 23 hatası verir.
+  local json tag
+  json="$(curl -fsSL --retry 3 "${AUTH[@]}" "https://api.github.com/repos/$1/releases/latest")"
+  tag="$(printf '%s' "$json" | sed -nE '/"tag_name"/{s/.*"tag_name": *"([^"]+)".*/\1/p;q}')"
+  [ -n "$tag" ] || { echo "HATA: $1 için son sürüm bulunamadı" >&2; exit 1; }
+  printf '%s' "$tag"
 }
 
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
