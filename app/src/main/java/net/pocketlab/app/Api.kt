@@ -9,8 +9,8 @@ import org.json.JSONObject
 
 /**
  * Panelin yerel HTTP sunucusu: statik arayüz (assets/www) + JSON API.
- * Güvenlik: ilk parola yalnızca telefonun kendisinden (loopback) belirlenebilir; tüm /api/* uçları
- * (auth uçları hariç) oturum belirteci ister; yanlış parola denemeleri sınırlanır.
+ * Güvenlik: ilk parola yalnızca telefonun kendisinden (loopback) belirlenebilir; auth uçları dışındaki
+ * tüm API uçları oturum belirteci ister; yanlış parola denemeleri sınırlanır.
  */
 class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
 
