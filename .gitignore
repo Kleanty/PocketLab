@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+# CI/betik tarafından indirilir, depoya eklenmez
+app/src/main/jniLibs/
+app/binaries.version
