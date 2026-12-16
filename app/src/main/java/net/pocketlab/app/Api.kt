@@ -35,6 +35,61 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
         return r
     }
 
+    /**
+     * Tek seferlik komut çalıştırıcı (etkileşimsiz sh). Uzaktan kabuk büyük risk olduğundan YALNIZCA
+     * telefondaki uygulamadan (loopback) ve oturum açıkken çalışır; ağdan gelen istekler reddedilir.
+     */
+    private fun term(s: IHTTPSession): Response {
+        if (!isLoopback(s)) return json(403, JSONObject().put("error", "terminal yalnızca telefondaki uygulamadan kullanılabilir"))
+        val b = body(s)
+        val cmd = b.optString("cmd").trim()
+        if (cmd.isEmpty()) return json(400, JSONObject().put("error", "komut boş"))
+        var cwd = java.io.File(b.optString("cwd", ""))
+        if (!cwd.isDirectory) cwd = Catalog.shareDir(ctx)
+
+        val marker = "__PL_CWD__"
+        val script = "$cmd\n__rc=\$?\necho \"$marker\$(pwd)\"\nexit \$__rc"
+        val pb = ProcessBuilder("/system/bin/sh", "-c", script).directory(cwd).redirectErrorStream(true)
+        val env = pb.environment()
+        env["HOME"] = ctx.filesDir.absolutePath
+        env["TMPDIR"] = ctx.cacheDir.absolutePath
+        // Servis ikililerini (libfilebrowser.so vb.) tam yol yazmadan çağırabilmek için PATH'e ekle.
+        env["PATH"] = ctx.applicationInfo.nativeLibraryDir + ":" + (System.getenv("PATH") ?: "/system/bin")
+
+        val p = pb.start()
+        try { p.outputStream.close() } catch (_: Exception) {}
+        val sb = StringBuilder()
+        val reader = Thread {
+            try {
+                p.inputStream.bufferedReader().use { r ->
+                    val buf = CharArray(4096)
+                    while (true) {
+                        val n = r.read(buf)
+                        if (n < 0) break
+                        synchronized(sb) { if (sb.length < 65536) sb.append(buf, 0, n) }
+                    }
+                }
+            } catch (_: Exception) {}
+        }.also { it.isDaemon = true; it.start() }
+
+        val finished = p.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)
+        if (!finished) { p.destroyForcibly(); p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS) }
+        reader.join(1000)
+
+        var out = synchronized(sb) { sb.toString() }
+        var newCwd = cwd.absolutePath
+        val i = out.lastIndexOf(marker)
+        if (i >= 0) {
+            newCwd = out.substring(i + marker.length).lineSequence().firstOrNull()?.trim().orEmpty().ifEmpty { newCwd }
+            out = out.substring(0, i)
+        }
+        return json(200, JSONObject()
+            .put("output", out)
+            .put("cwd", newCwd)
+            .put("code", if (finished) p.exitValue() else -1)
+            .put("timedOut", !finished))
+    }
+
     /** share klasörünü ZIP olarak akıtır (belleğe yüklemeden). */
     private fun zipShare(): Response {
         val dir = Catalog.shareDir(ctx)
@@ -159,7 +214,7 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
 
             path == "/api/backup/ticket" && post -> return json(200, JSONObject().put("ticket", Store.newTicket()))
 
-            path == "/api/state" -> return json(200, Stats.state(ctx))
+            path == "/api/state" -> return json(200, Stats.state(ctx).put("local", isLoopback(s)))
 
             path == "/api/compat" -> {
                 val cs = Compat.run(ctx, Host.panelUp, Host.anyRunning())
@@ -183,8 +238,19 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
                 val b = body(s)
                 if (b.has("autostart")) Store.setAutostart(ctx, b.getBoolean("autostart"))
                 if (b.has("wizardDone")) Store.setWizardDone(ctx, b.getBoolean("wizardDone"))
+                if (b.has("updateCheck")) Store.putBool(ctx, "upd_check", b.getBoolean("updateCheck"))
+                if (b.has("fbShared")) {
+                    Store.putBool(ctx, "fb_shared", b.getBoolean("fbShared"))
+                    // Kök klasör değiştiği için File Browser çalışıyorsa yeniden başlat.
+                    val fb = Host.runners["filebrowser"]
+                    if (fb?.wanted == true) { fb.stop(); Thread.sleep(1500); fb.start() }
+                }
                 return json(200, JSONObject().put("ok", true))
             }
+
+            path == "/api/history" -> return json(200, History.toJson())
+
+            path == "/api/term" && post -> return term(s)
 
             path == "/api/auth/password" && post -> {
                 val pw = body(s).optString("password")

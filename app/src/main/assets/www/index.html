@@ -76,6 +76,7 @@ label.l{display:block;color:var(--mute);font-size:12px;margin:10px 0 4px}
     <section class="page" id="p-peers"><div id="peer-list"></div><div id="peer-form"></div></section>
     <section class="page" id="p-log"></section>
     <section class="page" id="p-set"></section>
+    <section class="page" id="p-term"></section>
   </div>
   <nav id="nav"></nav>
 </div>
@@ -87,7 +88,14 @@ label.l{display:block;color:var(--mute);font-size:12px;margin:10px 0 4px}
 "use strict";
 /* ---------- dil ---------- */
 const L = {
-tr:{ alerts:"Uyarılar",alertsOn:"Uyarıları aç",tempLimit:"Isı sınırı (°C)",lowBat:"Düşük pil eşiği (%)",ntfyTopic:"ntfy konusu (isteğe bağlı)",ntfyServer:"ntfy sunucusu",
+tr:{ updAvail:"Yeni sürüm var: {v}",download:"İndir",filesAccess:"Dosya erişimi",sharedRoot:"File Browser tüm telefon deposunu göstersin",
+ sharedHelp:"Fotoğraflar, indirilenler vb. Android 11+ ve «tüm dosyalara erişim» izni gerekir.",grantAccess:"İzni ver",
+ sharedUnsupported:"Bu seçenek Android 11 veya üzeri gerektirir; File Browser uygulamanın kendi klasörünü gösterir.",currentRoot:"Şu anki kök",
+ updCheck:"Güncellemeleri kontrol et",updNote:"GitHub'dan sürüm bilgisi alınır, başka veri gönderilmez.",
+ term:"Terminal",termLocal:"Güvenlik için terminal yalnızca telefondaki uygulamadan kullanılabilir.",
+ termHint:"Komut yaz (tek seferlik, etkileşimsiz). Örnek: ls, df -h, libfilebrowser.so version",clear:"Temizle",
+ histTitle:"Son bir saat",cpuSvc:"Servis CPU",
+ chargeTip:"İpucu: telefonu günlerce %100 şarjda tutmak pili şişirebilir. Mümkünse akıllı priz kullanıp %40–80 arasında tut. Pil şişmişse telefonu sunucu olarak kullanma.", alerts:"Uyarılar",alertsOn:"Uyarıları aç",tempLimit:"Isı sınırı (°C)",lowBat:"Düşük pil eşiği (%)",ntfyTopic:"ntfy konusu (isteğe bağlı)",ntfyServer:"ntfy sunucusu",
  test:"Test gönder",noAlerts:"(henüz uyarı yok)",backup:"Yedek",backupText:"share klasöründeki tüm dosyaları ZIP olarak indir.",backupBtn:"ZIP indir",
  peers:"Telefonlar",addPhone:"Telefon ekle",phoneName:"Ad",phoneAddr:"Adres (örn. 192.168.1.20)",phonePw:"O telefonun paneli parolası",add:"Ekle",remove:"Kaldır",
  unreachable:"ulaşılamıyor",relogin:"oturum süresi doldu",heatNote:"Isı sınırı aşılınca servisler otomatik durdurulur, soğuyunca geri başlar.",noPeers:"Henüz başka telefon eklenmedi.",
@@ -102,7 +110,14 @@ tr:{ alerts:"Uyarılar",alertsOn:"Uyarıları aç",tempLimit:"Isı sınırı (°
  report:"Raporu kopyala",share:"GitHub'da paylaş",changePw:"Parolayı değiştir",newPw:"Yeni parola",save:"Kaydet",saved:"Kaydedildi",copied:"Kopyalandı",
  selectSvc:"Servis seç",noLog:"(henüz günlük yok)",compat:"Uyumluluk testi",deviceInfo:"Cihaz",wizardAgain:"Kurulum sihirbazını aç",
  wrongPw:"Parola yanlış",net_err:"Panele ulaşılamıyor",lan_note:"Başka cihazdan bu paneli açmak için tarayıcıya adresi yaz:"},
-en:{ alerts:"Alerts",alertsOn:"Enable alerts",tempLimit:"Temperature limit (°C)",lowBat:"Low battery threshold (%)",ntfyTopic:"ntfy topic (optional)",ntfyServer:"ntfy server",
+en:{ updAvail:"New version available: {v}",download:"Download",filesAccess:"File access",sharedRoot:"Let File Browser show all phone storage",
+ sharedHelp:"Photos, downloads, etc. Needs Android 11+ and the “all files access” permission.",grantAccess:"Grant access",
+ sharedUnsupported:"This needs Android 11 or newer; File Browser shows the app's own folder.",currentRoot:"Current root",
+ updCheck:"Check for updates",updNote:"Fetches release info from GitHub; nothing else is sent.",
+ term:"Terminal",termLocal:"For safety, the terminal is only available inside the app on the phone itself.",
+ termHint:"Type a command (one-shot, non-interactive). Examples: ls, df -h, libfilebrowser.so version",clear:"Clear",
+ histTitle:"Last hour",cpuSvc:"Service CPU",
+ chargeTip:"Tip: keeping a phone at 100% charge for days can swell the battery. Use a smart plug to hold 40–80% if you can. Do not use a phone with a swollen battery as a server.", alerts:"Alerts",alertsOn:"Enable alerts",tempLimit:"Temperature limit (°C)",lowBat:"Low battery threshold (%)",ntfyTopic:"ntfy topic (optional)",ntfyServer:"ntfy server",
  test:"Send test",noAlerts:"(no alerts yet)",backup:"Backup",backupText:"Download everything in the share folder as a ZIP.",backupBtn:"Download ZIP",
  peers:"Phones",addPhone:"Add phone",phoneName:"Name",phoneAddr:"Address (e.g. 192.168.1.20)",phonePw:"That phone's panel password",add:"Add",remove:"Remove",
  unreachable:"unreachable",relogin:"session expired",heatNote:"When the limit is exceeded, services are stopped automatically and restart after cooling down.",noPeers:"No other phones added yet.",
@@ -145,7 +160,7 @@ const gb = mb => (mb/1024).toFixed(1)+" GB";
 function bar(p){ p=Math.max(0,Math.min(100,p)); return `<div class="bar"><i class="${p>90?"bad":p>75?"warn":""}" style="width:${p}%"></i></div>`; }
 
 /* ---------- yapı ---------- */
-const tabs = ["home","svc","peers","log","set"];
+const tabs = ["home","svc","peers","log","set","term"];
 $("#nav").innerHTML = tabs.map((k,i)=>`<button data-i="${i}">${t(k)}</button>`).join("");
 $("#nav").addEventListener("click", e => { const b=e.target.closest("button"); if(b) goPage(+b.dataset.i); });
 function goPage(i){ const p=$("#pages"); p.scrollTo({left:i*p.clientWidth,behavior:"smooth"}); }
@@ -196,6 +211,7 @@ async function wizard() {
     <div class="card">${rows}</div>
     <div class="card"><div class="svc"><div class="main"><b>${t("autostart")}</b></div>
       <label class="sw"><input type="checkbox" id="auto" ${state && state.autostart?"checked":""}><i></i></label></div></div>
+    <div class="card"><p style="margin:0;color:var(--mute);font-size:13px">${t("chargeTip")}</p></div>
     <div class="row"><button class="b" id="oem">${t("guide")}</button><button class="b" id="refresh">↻</button><button class="b pri" id="fin">${t("done")}</button></div>`;
   m.querySelectorAll("[data-fix]").forEach(b => b.onclick = () => fixes[compat.checks[+b.dataset.fix].name]());
   $("#oem").onclick = () => openUrl(compat.oemGuide);
@@ -210,7 +226,9 @@ function renderHome(){
   const ramUsed = d.ramTotalMb - d.ramFreeMb, ramP = ramUsed*100/d.ramTotalMb;
   const stUsed = d.storageTotalMb - d.storageFreeMb, stP = stUsed*100/d.storageTotalMb;
   const tp = d.batteryTemp;
-  $("#p-home").innerHTML = `
+  const u = state.update, upd = u && u.available
+    ? `<div class="card" style="border-color:var(--accent)"><b>${t("updAvail",{v:esc(u.version)})}</b><div class="row"><button class="b pri" data-upd="1">${t("download")}</button></div></div>` : "";
+  $("#p-home").innerHTML = `${upd}
   <div class="card"><h2>${t("deviceInfo")}</h2>
     <b>${esc(d.model)}</b><br><span style="color:var(--mute)">Android ${esc(d.android)} · ${esc(d.abi)}</span></div>
   <div class="grid">
@@ -221,7 +239,31 @@ function renderHome(){
   </div>
   <div class="card"><h2>${t("uptime")}</h2><b style="font-size:20px">${fmtUp(d.uptimeSec)}</b></div>
   <div class="card"><h2>${t("net")}</h2>↓ ${d.rxMb} MB &nbsp; ↑ ${d.txMb} MB</div>
+  <div id="hist"></div>
   <div class="card"><h2>${t("address")}</h2>${d.ip?`<p style="margin:0 0 6px;color:var(--mute);font-size:13px">${t("lan_note")}</p><b>http://${esc(d.ip)}:${state.panelPort}</b>`:"—"}</div>`;
+  renderHist();
+}
+$("#p-home").addEventListener("click", e => { if (e.target.closest("[data-upd]") && state.update.url) openUrl(state.update.url); });
+
+function spark(vals, color, lo, hi){
+  if (vals.length < 2) return "";
+  const w = 300, h = 48;
+  if (lo === undefined) lo = Math.min(...vals);
+  if (hi === undefined) hi = Math.max(...vals, lo + 1);
+  if (hi <= lo) hi = lo + 1;
+  const pts = vals.map((v,i) => (i*w/(vals.length-1)).toFixed(1) + "," + (h - (Math.min(Math.max(v,lo),hi)-lo)*h/(hi-lo)).toFixed(1)).join(" ");
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:48px;display:block"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+async function renderHist(){
+  try {
+    const h = await api("/api/history"); const el = $("#hist"); if (!el) return;
+    const last = a => a.length ? a[a.length-1] : "—";
+    const row = (title, vals, unit, color, lo, hi) => `<div style="margin-top:10px"><div style="display:flex;justify-content:space-between"><span style="color:var(--mute);font-size:12px">${title}</span><b>${last(vals)}${unit}</b></div>${spark(vals,color,lo,hi)}</div>`;
+    el.innerHTML = `<div class="card"><h2>${t("histTitle")}</h2>
+      ${row(t("ram"), h.ram, "%", "var(--accent)", 0, 100)}
+      ${row(t("temp"), h.temp, "°C", "var(--warn)", 20, 50)}
+      ${row(t("cpuSvc"), h.cpu, "%", "var(--accent)", 0, Math.max(10, ...h.cpu))}</div>`;
+  } catch(e){}
 }
 
 function svcHost(){ return location.hostname || "127.0.0.1"; }
@@ -286,7 +328,7 @@ async function renderSet(){
 }
 
 async function renderExtra(){
-  const a = await api("/api/alerts"), c = a.config;
+  const a = await api("/api/alerts"), c = a.config, f = state.files;
   const hist = a.history.slice(0,5).map(x => `<div class="chk"><div><span style="color:var(--mute);font-size:12px">${new Date(x.time).toLocaleTimeString()}</span><br>${esc(x.text)}</div></div>`).join("")
     || `<div style="color:var(--mute);font-size:13px">${t("noAlerts")}</div>`;
   const el = document.createElement("div");
@@ -301,6 +343,15 @@ async function renderExtra(){
     <div class="err-t" id="a-err"></div>
     <div class="row" style="margin-top:0"><button class="b pri" id="a-save">${t("save")}</button><button class="b" id="a-test">${t("test")}</button></div>
     <div style="margin-top:12px">${hist}</div></div>
+  <div class="card"><h2>${t("filesAccess")}</h2>
+    ${f.sharedSupported ? `<div class="svc"><div class="main"><b>${t("sharedRoot")}</b><div class="desc">${t("sharedHelp")}</div></div>
+      <label class="sw"><input type="checkbox" id="f-sh" ${f.sharedOn?"checked":""}><i></i></label></div>
+      ${f.sharedOn && !f.sharedGranted ? `<div class="row"><button class="b pri" id="f-perm">${t("grantAccess")}</button></div>` : ""}`
+      : `<p style="margin:0;color:var(--mute);font-size:13px">${t("sharedUnsupported")}</p>`}
+    <div class="desc" style="margin-top:8px;word-break:break-all">${t("currentRoot")}: ${esc(f.root)}</div></div>
+  <div class="card"><div class="svc"><div class="main"><b>${t("updCheck")}</b>
+    <div class="desc">v${esc(state.update.current)} · ${t("updNote")}</div></div>
+    <label class="sw"><input type="checkbox" id="u-ch" ${state.update.enabled?"checked":""}><i></i></label></div></div>
   <div class="card"><h2>${t("backup")}</h2><p style="margin:0 0 10px;color:var(--mute);font-size:13px">${t("backupText")}</p>
     <button class="b" id="bk">${t("backupBtn")}</button></div>`;
   $("#p-set").appendChild(el);
@@ -312,6 +363,13 @@ async function renderExtra(){
     } catch(e){ $("#a-err").style.color=""; $("#a-err").textContent=e.message; }
   };
   $("#a-test").onclick = async () => { await api("/api/alerts/test",{body:{}}); };
+  if ($("#f-sh")) $("#f-sh").onchange = async e => {
+    await api("/api/settings",{body:{fbShared:e.target.checked}});
+    if (e.target.checked && !state.files.sharedGranted && bridge) bridge.requestAllFiles();
+    setTimeout(renderSet, 2000);
+  };
+  if ($("#f-perm")) $("#f-perm").onclick = () => bridge && bridge.requestAllFiles();
+  $("#u-ch").onchange = e => api("/api/settings",{body:{updateCheck:e.target.checked}});
   $("#bk").onclick = async () => {
     const r = await api("/api/backup/ticket",{body:{}});
     const u = location.origin + "/api/backup/share.zip?ticket=" + r.ticket;
@@ -382,6 +440,32 @@ $("#peer-list").addEventListener("click", e => {
   if (b.dataset.prem) { a.splice(+b.dataset.prem, 1); savePeers(a); renderPeers(); }
 });
 
+/* ---------- terminal ---------- */
+const term = {cwd:"", hist:[], hi:0};
+function renderTerm(){
+  if (!state.local) { $("#p-term").innerHTML = `<div class="card"><p style="margin:0;color:var(--mute)">${t("termLocal")}</p></div>`; return; }
+  if ($("#tout")) return;
+  $("#p-term").innerHTML = `<div class="card"><pre id="tout" style="max-height:55vh;min-height:30vh">${esc(t("termHint"))}</pre>
+    <div style="display:flex;gap:6px;margin-top:8px"><input type="text" id="tin" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="$">
+    <button class="b pri" id="trun">▶</button></div>
+    <div class="row"><button class="b" id="tup">↑</button><button class="b" id="tclr">${t("clear")}</button></div></div>`;
+  $("#trun").onclick = runTerm;
+  $("#tin").addEventListener("keydown", e => { if (e.key === "Enter") runTerm(); });
+  $("#tup").onclick = () => { if (term.hist.length) { term.hi = Math.max(0, term.hi-1); $("#tin").value = term.hist[term.hi]; } };
+  $("#tclr").onclick = () => { $("#tout").textContent = ""; };
+}
+async function runTerm(){
+  const inp = $("#tin"), out = $("#tout"), cmd = inp.value.trim(); if (!cmd) return;
+  inp.value = ""; term.hist.push(cmd); term.hi = term.hist.length;
+  out.textContent += "\n$ " + cmd + "\n";
+  try {
+    const r = await api("/api/term", {body:{cmd, cwd: term.cwd}});
+    term.cwd = r.cwd;
+    out.textContent += r.output + (r.timedOut ? "\n[30 sn zaman aşımı]" : "") + (r.code ? "\n[çıkış: " + r.code + "]" : "") + "\n" + r.cwd + "\n";
+  } catch(e){ out.textContent += "HATA: " + e.message + "\n"; }
+  out.scrollTop = out.scrollHeight;
+}
+
 /* ---------- döngü ---------- */
 let timer = null, setRendered = false;
 async function refresh(){
@@ -391,6 +475,7 @@ async function refresh(){
     renderHome(); renderSvc();
     if (page === 3) loadLog();
     if (page === 2) renderPeers();
+    if (page === 5) renderTerm();
     if (page === 4 && !setRendered) { setRendered = true; renderSet(); }
     if (page !== 4) setRendered = false;
   } catch(e){ if (e.message !== "auth") $("#hdr").textContent = t("net_err"); }

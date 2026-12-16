@@ -1,6 +1,8 @@
 package net.pocketlab.app
 
 import android.content.Context
+import android.os.Build
+import android.os.Environment
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -26,6 +28,14 @@ object Catalog {
 
     fun byId(id: String) = all.firstOrNull { it.id == id }
 
+    /** "Tüm dosyalar" erişimi Android 11+ (API 30) gerektirir; eski sürümlerde yalnızca uygulamanın kendi klasörü kullanılır. */
+    fun sharedSupported() = Build.VERSION.SDK_INT >= 30
+    fun sharedGranted() = Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()
+
+    /** File Browser'ın kök klasörü: izin verildiyse ve açıldıysa telefonun ortak deposu, yoksa uygulamanın share klasörü. */
+    fun fileRoot(ctx: Context): File =
+        if (Store.getBool(ctx, "fb_shared", false) && sharedGranted()) Environment.getExternalStorageDirectory() else shareDir(ctx)
+
     fun bin(ctx: Context, d: ServiceDef) = File(ctx.applicationInfo.nativeLibraryDir, d.lib)
     fun dataDir(ctx: Context, d: ServiceDef) = File(ctx.filesDir, "svc/${d.id}").apply { mkdirs() }
     fun shareDir(ctx: Context) = File(ctx.filesDir, "share").apply { mkdirs() }
@@ -34,7 +44,7 @@ object Catalog {
     fun args(ctx: Context, d: ServiceDef): List<String> = when (d.id) {
         "filebrowser" -> listOf(
             "-a", "0.0.0.0", "-p", d.port.toString(),
-            "-r", shareDir(ctx).absolutePath,
+            "-r", fileRoot(ctx).absolutePath,
             "-d", File(dataDir(ctx, d), "filebrowser.db").absolutePath
         )
         "caddy" -> listOf("file-server", "--listen", ":${d.port}", "--root", wwwDir(ctx).absolutePath)

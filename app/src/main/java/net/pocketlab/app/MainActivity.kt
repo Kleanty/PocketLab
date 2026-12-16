@@ -103,6 +103,18 @@ class MainActivity : Activity() {
             }
         }
 
+        /** Android 11+: "Tüm dosyalara erişim" ayar sayfasını açar (File Browser telefon deposunu görebilsin). */
+        @JavascriptInterface
+        fun requestAllFiles() = runOnUiThread {
+            if (Build.VERSION.SDK_INT >= 30) {
+                try {
+                    startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+                } catch (_: Exception) {
+                    try { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) } catch (_: Exception) {}
+                }
+            }
+        }
+
         @JavascriptInterface
         fun openUrl(url: String) = runOnUiThread { openExternal(Uri.parse(url)) }
 
