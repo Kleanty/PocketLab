@@ -38,23 +38,27 @@ object Catalog {
             "-d", File(dataDir(ctx, d), "filebrowser.db").absolutePath
         )
         "caddy" -> listOf("file-server", "--listen", ":${d.port}", "--root", wwwDir(ctx).absolutePath)
-        "syncthing" -> listOf(
-            "serve", "--no-browser", "--no-restart", "--no-upgrade",
-            "--home", dataDir(ctx, d).absolutePath,
-            "--gui-address", "127.0.0.1:${d.port}"
-        )
+        // Syncthing v2'de --no-restart/--no-upgrade bayrakları yok; ayarlar ortam değişkenleriyle verilir (bkz. env).
+        "syncthing" -> listOf("serve")
         else -> emptyList()
     }
 
     /** Go ikilileri Android'de HOME / XDG dizinlerine ihtiyaç duyar. */
     fun env(ctx: Context, d: ServiceDef): Map<String, String> {
         val dir = dataDir(ctx, d).absolutePath
-        return mapOf(
+        val base = mapOf(
             "HOME" to dir,
             "XDG_DATA_HOME" to "$dir/data",
             "XDG_CONFIG_HOME" to "$dir/config",
             "TMPDIR" to ctx.cacheDir.absolutePath
         )
+        return if (d.id == "syncthing") base + mapOf(
+            "STHOMEDIR" to dir,
+            "STGUIADDRESS" to "127.0.0.1:${d.port}",
+            "STNOBROWSER" to "1",
+            "STNORESTART" to "1",
+            "STNOUPGRADE" to "1"
+        ) else base
     }
 
     /** Başlatmadan hemen önce çalışır (ilk kurulum işleri). */

@@ -56,13 +56,15 @@ button.b:disabled{opacity:.5}
 .chk .i{width:18px;flex:none;font-weight:700}
 .ok{color:var(--accent)} .no{color:var(--bad)} .maybe{color:var(--warn)}
 pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:55vh;overflow:auto;margin:8px 0 0}
-select,input[type=password]{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+select,input[type=password],input[type=text],input[type=number]{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
 .modal{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 20px 24px;display:none}
 .modal.show{display:block}
 .modal h2{font-size:22px;margin:8px 0}
 .modal p{color:var(--mute)}
 .err-t{color:var(--bad);min-height:1.3em;font-size:13px;margin:8px 0}
 .empty{color:var(--mute);text-align:center;padding:30px 0}
+label.l{display:block;color:var(--mute);font-size:12px;margin:10px 0 4px}
+.mini{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute);font-size:13px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -71,6 +73,7 @@ select,input[type=password]{width:100%;background:var(--bg);color:var(--text);bo
   <div id="pages">
     <section class="page" id="p-home"></section>
     <section class="page" id="p-svc"></section>
+    <section class="page" id="p-peers"><div id="peer-list"></div><div id="peer-form"></div></section>
     <section class="page" id="p-log"></section>
     <section class="page" id="p-set"></section>
   </div>
@@ -84,7 +87,11 @@ select,input[type=password]{width:100%;background:var(--bg);color:var(--text);bo
 "use strict";
 /* ---------- dil ---------- */
 const L = {
-tr:{home:"Ana",svc:"Servisler",log:"Günlük",set:"Ayarlar",ram:"RAM",storage:"Depolama",battery:"Pil",temp:"Sıcaklık",net:"Ağ (açılıştan beri)",
+tr:{ alerts:"Uyarılar",alertsOn:"Uyarıları aç",tempLimit:"Isı sınırı (°C)",lowBat:"Düşük pil eşiği (%)",ntfyTopic:"ntfy konusu (isteğe bağlı)",ntfyServer:"ntfy sunucusu",
+ test:"Test gönder",noAlerts:"(henüz uyarı yok)",backup:"Yedek",backupText:"share klasöründeki tüm dosyaları ZIP olarak indir.",backupBtn:"ZIP indir",
+ peers:"Telefonlar",addPhone:"Telefon ekle",phoneName:"Ad",phoneAddr:"Adres (örn. 192.168.1.20)",phonePw:"O telefonun paneli parolası",add:"Ekle",remove:"Kaldır",
+ unreachable:"ulaşılamıyor",relogin:"oturum süresi doldu",heatNote:"Isı sınırı aşılınca servisler otomatik durdurulur, soğuyunca geri başlar.",noPeers:"Henüz başka telefon eklenmedi.",
+ peerHelp:"Aynı ağdaki başka bir PocketLab telefonunu ekleyip buradan izle.",svcRunning:"servis çalışıyor",home:"Ana",svc:"Servisler",log:"Günlük",set:"Ayarlar",ram:"RAM",storage:"Depolama",battery:"Pil",temp:"Sıcaklık",net:"Ağ (açılıştan beri)",
  uptime:"Çalışma süresi",device:"Cihaz",address:"Adres",free:"boş",charging:"şarjda",running:"çalışıyor",stopped:"kapalı",unavailable:"bu mimaride yok",
  open:"Aç",restart:"Yeniden başlat",logs:"Günlük",lanOff:"yalnızca bu telefondan erişilir",experimental:"deneysel",lastExit:"son çıkış",starts:"başlatma",
  setupTitle:"Hoş geldin",setupText:"Sunucunu korumak için bir parola belirle. Bu parola panele ve File Browser'a giriş için kullanılır.",
@@ -95,7 +102,11 @@ tr:{home:"Ana",svc:"Servisler",log:"Günlük",set:"Ayarlar",ram:"RAM",storage:"D
  report:"Raporu kopyala",share:"GitHub'da paylaş",changePw:"Parolayı değiştir",newPw:"Yeni parola",save:"Kaydet",saved:"Kaydedildi",copied:"Kopyalandı",
  selectSvc:"Servis seç",noLog:"(henüz günlük yok)",compat:"Uyumluluk testi",deviceInfo:"Cihaz",wizardAgain:"Kurulum sihirbazını aç",
  wrongPw:"Parola yanlış",net_err:"Panele ulaşılamıyor",lan_note:"Başka cihazdan bu paneli açmak için tarayıcıya adresi yaz:"},
-en:{home:"Home",svc:"Services",log:"Logs",set:"Settings",ram:"RAM",storage:"Storage",battery:"Battery",temp:"Temp",net:"Network (since boot)",
+en:{ alerts:"Alerts",alertsOn:"Enable alerts",tempLimit:"Temperature limit (°C)",lowBat:"Low battery threshold (%)",ntfyTopic:"ntfy topic (optional)",ntfyServer:"ntfy server",
+ test:"Send test",noAlerts:"(no alerts yet)",backup:"Backup",backupText:"Download everything in the share folder as a ZIP.",backupBtn:"Download ZIP",
+ peers:"Phones",addPhone:"Add phone",phoneName:"Name",phoneAddr:"Address (e.g. 192.168.1.20)",phonePw:"That phone's panel password",add:"Add",remove:"Remove",
+ unreachable:"unreachable",relogin:"session expired",heatNote:"When the limit is exceeded, services are stopped automatically and restart after cooling down.",noPeers:"No other phones added yet.",
+ peerHelp:"Add another PocketLab phone on the same network and monitor it from here.",svcRunning:"services running",home:"Home",svc:"Services",log:"Logs",set:"Settings",ram:"RAM",storage:"Storage",battery:"Battery",temp:"Temp",net:"Network (since boot)",
  uptime:"Uptime",device:"Device",address:"Address",free:"free",charging:"charging",running:"running",stopped:"stopped",unavailable:"not available on this ABI",
  open:"Open",restart:"Restart",logs:"Logs",lanOff:"reachable from this phone only",experimental:"experimental",lastExit:"last exit",starts:"starts",
  setupTitle:"Welcome",setupText:"Set a password to protect your server. It is used for the panel and for File Browser.",
@@ -134,7 +145,7 @@ const gb = mb => (mb/1024).toFixed(1)+" GB";
 function bar(p){ p=Math.max(0,Math.min(100,p)); return `<div class="bar"><i class="${p>90?"bad":p>75?"warn":""}" style="width:${p}%"></i></div>`; }
 
 /* ---------- yapı ---------- */
-const tabs = ["home","svc","log","set"];
+const tabs = ["home","svc","peers","log","set"];
 $("#nav").innerHTML = tabs.map((k,i)=>`<button data-i="${i}">${t(k)}</button>`).join("");
 $("#nav").addEventListener("click", e => { const b=e.target.closest("button"); if(b) goPage(+b.dataset.i); });
 function goPage(i){ const p=$("#pages"); p.scrollTo({left:i*p.clientWidth,behavior:"smooth"}); }
@@ -238,7 +249,7 @@ $("#p-svc").addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.open){ const s = state.services.find(x=>x.id===b.dataset.open); openUrl(`http://${svcHost()}:${s.port}/`); }
   if (b.dataset.restart){ b.disabled = true; await api(`/api/service/${b.dataset.restart}/restart`,{body:{}}); setTimeout(refresh,1500); }
-  if (b.dataset.log){ logSel = b.dataset.log; goPage(2); loadLog(); }
+  if (b.dataset.log){ logSel = b.dataset.log; goPage(3); loadLog(); }
 });
 
 async function loadLog(){
@@ -271,7 +282,105 @@ async function renderSet(){
   };
   $("#s-copy").onclick = async () => { const r = await api("/api/report"); copy(r.report); $("#s-copy").textContent = t("copied"); };
   $("#s-share").onclick = async () => { const r = await api("/api/report"); openUrl(r.issueUrl); };
+  await renderExtra();
 }
+
+async function renderExtra(){
+  const a = await api("/api/alerts"), c = a.config;
+  const hist = a.history.slice(0,5).map(x => `<div class="chk"><div><span style="color:var(--mute);font-size:12px">${new Date(x.time).toLocaleTimeString()}</span><br>${esc(x.text)}</div></div>`).join("")
+    || `<div style="color:var(--mute);font-size:13px">${t("noAlerts")}</div>`;
+  const el = document.createElement("div");
+  el.innerHTML = `
+  <div class="card"><h2>${t("alerts")}</h2>
+    <div class="svc"><div class="main"><b>${t("alertsOn")}</b></div><label class="sw"><input type="checkbox" id="a-en" ${c.enabled?"checked":""}><i></i></label></div>
+    <p style="color:var(--mute);font-size:13px;margin:8px 0 0">${t("heatNote")}</p>
+    <label class="l">${t("tempLimit")}</label><input type="number" id="a-temp" min="35" max="60" value="${c.tempLimit}">
+    <label class="l">${t("lowBat")}</label><input type="number" id="a-low" min="5" max="50" value="${c.lowBattery}">
+    <label class="l">${t("ntfyTopic")}</label><input type="text" id="a-topic" value="${esc(c.ntfyTopic)}" autocapitalize="off" autocomplete="off">
+    <label class="l">${t("ntfyServer")}</label><input type="text" id="a-server" value="${esc(c.ntfyServer)}" autocapitalize="off" autocomplete="off">
+    <div class="err-t" id="a-err"></div>
+    <div class="row" style="margin-top:0"><button class="b pri" id="a-save">${t("save")}</button><button class="b" id="a-test">${t("test")}</button></div>
+    <div style="margin-top:12px">${hist}</div></div>
+  <div class="card"><h2>${t("backup")}</h2><p style="margin:0 0 10px;color:var(--mute);font-size:13px">${t("backupText")}</p>
+    <button class="b" id="bk">${t("backupBtn")}</button></div>`;
+  $("#p-set").appendChild(el);
+  $("#a-save").onclick = async () => {
+    try {
+      await api("/api/alerts/config",{body:{enabled:$("#a-en").checked,tempLimit:+$("#a-temp").value,lowBattery:+$("#a-low").value,
+        ntfyTopic:$("#a-topic").value,ntfyServer:$("#a-server").value}});
+      $("#a-err").style.color="var(--accent)"; $("#a-err").textContent=t("saved");
+    } catch(e){ $("#a-err").style.color=""; $("#a-err").textContent=e.message; }
+  };
+  $("#a-test").onclick = async () => { await api("/api/alerts/test",{body:{}}); };
+  $("#bk").onclick = async () => {
+    const r = await api("/api/backup/ticket",{body:{}});
+    const u = location.origin + "/api/backup/share.zip?ticket=" + r.ticket;
+    if (bridge) bridge.openUrl(u); else location.href = u;
+  };
+}
+
+/* ---------- çoklu telefon ---------- */
+const PEER_KEY = "pl_peers";
+function loadPeers(){ try { return JSON.parse(localStorage.getItem(PEER_KEY)||"[]"); } catch(e){ return []; } }
+function savePeers(a){ try { localStorage.setItem(PEER_KEY, JSON.stringify(a)); } catch(e){} }
+function normBase(addr){
+  addr = addr.trim().replace(/\/+$/,"");
+  if (!/^https?:\/\//i.test(addr)) addr = "http://" + addr;
+  if (!/^https?:\/\/[^\/]+:\d+$/i.test(addr)) addr += ":8765";
+  return /^https?:\/\/[A-Za-z0-9._-]+:\d+$/.test(addr) ? addr : null;
+}
+async function peerFetch(p, path, body){
+  const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 4000);
+  try {
+    const h = {"Content-Type":"application/json"}; if (p.token) h["x-token"] = p.token;
+    const r = await fetch(p.base + path, {method: body?"POST":"GET", headers:h, body: body?JSON.stringify(body):undefined, signal: ctl.signal});
+    const j = await r.json().catch(()=>({}));
+    if (!r.ok) throw new Error(r.status===401 ? "auth" : (j.error||r.status));
+    return j;
+  } finally { clearTimeout(to); }
+}
+async function renderPeers(){
+  const peers = loadPeers();
+  if (!peers.length) { $("#peer-list").innerHTML = `<div class="card"><p style="margin:0;color:var(--mute)">${t("peerHelp")}</p></div>`; return; }
+  const cards = await Promise.all(peers.map(async (p,i) => {
+    try {
+      const st = await peerFetch(p, "/api/state"); const d = st.device;
+      const run = st.services.filter(s=>s.running).length;
+      const ramP = Math.round((d.ramTotalMb-d.ramFreeMb)*100/d.ramTotalMb);
+      return `<div class="card"><div class="svc"><div class="dot on"></div><div class="main"><div class="name">${esc(p.name)}</div>
+        <div class="desc">${esc(d.model)}</div>
+        <div class="mini"><span>${t("ram")} ${ramP}%</span><span>${t("battery")} ${d.batteryPct}%${d.charging?" ⚡":""}</span><span>${d.batteryTemp>0?d.batteryTemp.toFixed(1)+"°C":""}</span>
+        <span>${run}/${st.services.length} ${t("svcRunning")}</span><span>${fmtUp(d.uptimeSec)}</span></div>
+        <div class="row"><button class="b" data-popen="${i}">${t("open")}</button><button class="b dang" data-prem="${i}">${t("remove")}</button></div></div></div></div>`;
+    } catch(e){
+      const msg = e.message === "auth" ? t("relogin") : t("unreachable");
+      return `<div class="card"><div class="svc"><div class="dot err"></div><div class="main"><div class="name">${esc(p.name)}</div>
+        <div class="desc">${esc(p.base)} · ${msg}</div>
+        <div class="row"><button class="b dang" data-prem="${i}">${t("remove")}</button></div></div></div></div>`;
+    }
+  }));
+  $("#peer-list").innerHTML = cards.join("");
+}
+$("#peer-form").innerHTML = `<div class="card"><h2>${t("addPhone")}</h2>
+  <label class="l">${t("phoneName")}</label><input type="text" id="pn" autocomplete="off">
+  <label class="l">${t("phoneAddr")}</label><input type="text" id="pa" autocapitalize="off" autocomplete="off">
+  <label class="l">${t("phonePw")}</label><input type="password" id="pp" autocomplete="off">
+  <div class="err-t" id="pe"></div><button class="b pri" id="padd">${t("add")}</button></div>`;
+$("#padd").onclick = async () => {
+  const base = normBase($("#pa").value); const name = $("#pn").value.trim() || $("#pa").value.trim();
+  if (!base) { $("#pe").textContent = "?"; return; }
+  try {
+    const r = await peerFetch({base}, "/api/auth/login", {password: $("#pp").value});
+    const a = loadPeers(); a.push({name, base, token: r.token}); savePeers(a);
+    $("#pn").value = $("#pa").value = $("#pp").value = ""; $("#pe").textContent = ""; renderPeers();
+  } catch(e){ $("#pe").textContent = e.message === "auth" || e.message === "parola yanlış" ? t("wrongPw") : t("unreachable"); }
+};
+$("#peer-list").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const a = loadPeers();
+  if (b.dataset.popen) openUrl(a[+b.dataset.popen].base + "/");
+  if (b.dataset.prem) { a.splice(+b.dataset.prem, 1); savePeers(a); renderPeers(); }
+});
 
 /* ---------- döngü ---------- */
 let timer = null, setRendered = false;
@@ -280,9 +389,10 @@ async function refresh(){
     state = await api("/api/state");
     $("#hdr").textContent = state.device.model;
     renderHome(); renderSvc();
-    if (page === 2) loadLog();
-    if (page === 3 && !setRendered) { setRendered = true; renderSet(); }
-    if (page !== 3) setRendered = false;
+    if (page === 3) loadLog();
+    if (page === 2) renderPeers();
+    if (page === 4 && !setRendered) { setRendered = true; renderSet(); }
+    if (page !== 4) setRendered = false;
   } catch(e){ if (e.message !== "auth") $("#hdr").textContent = t("net_err"); }
 }
 async function start(first){
