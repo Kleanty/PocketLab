@@ -108,7 +108,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --title "PocketLab $GITHUB_REF_NAME" --notes-file notes.md --prerelease
+          # Sürümü GitHub arayüzünden elle oluşturduysan (etiketle birlikte), dosyaları ona yükler.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md --prerelease
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --title "PocketLab $GITHUB_REF_NAME" --notes-file notes.md --prerelease
+          fi
 
       - name: Test çalıştırmasında dosyaları sakla
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
