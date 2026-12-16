@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon gövdesi + içinde sunucu şeritleri -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#4CC38A"
+        android:pathData="M44,28h20a5,5 0 0 1 5,5v42a5,5 0 0 1 -5,5h-20a5,5 0 0 1 -5,-5v-42a5,5 0 0 1 5,-5z" />
+    <path android:fillColor="#0F1115" android:pathData="M45,35h18v32h-18z" />
+    <path android:fillColor="#4CC38A"
+        android:pathData="M48,40h12v3h-12z M48,47h12v3h-12z M48,54h12v3h-12z" />
+    <path android:fillColor="#0F1115"
+        android:pathData="M54,70.2m-1.8,0a1.8,1.8 0 1 1 3.6,0a1.8,1.8 0 1 1 -3.6,0" />
+</vector>

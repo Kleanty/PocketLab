@@ -17,6 +17,10 @@ One APK, no root, no terminal. Install, set a password, follow the wizard.
 - **Sıfır uğraş kurulum**: ilk açılışta parola + sihirbaz (pil muafiyeti, bildirim izni, üretici ayarları, otomatik başlatma).
 - **Uyarılar**: aşırı ısınınca servisleri otomatik durdurur, soğuyunca geri başlatır; düşük pil ve çöken servis uyarısı; isteğe bağlı [ntfy](https://ntfy.sh) bildirimi.
 - **Yedek**: `share` klasörünü ZIP olarak indir.
+- **Terminal**: panelde komut çalıştır (tek seferlik). Güvenlik için yalnızca telefondaki uygulamadan; ağdan erişilemez.
+- **Grafikler**: son bir saatin RAM, sıcaklık ve servis CPU geçmişi.
+- **Dosya erişimi**: File Browser'ı telefonun tüm deposuna (fotoğraflar, indirilenler) açabilirsin (Android 11+, «tüm dosyalara erişim» izni).
+- **Güncelleme bildirimi**: yeni sürüm çıkınca panelde görünür (kapatılabilir).
 - **Çoklu telefon**: aynı ağdaki diğer PocketLab telefonlarını tek panelden izle.
 - **Uyumluluk testi** ve raporu (IP/seri no içermez).
 - TR / EN arayüz.
@@ -46,6 +50,8 @@ Android 14+ cihazlarda, Geliştirici seçeneklerinde **"Disable child process re
 - Android üreticileri arka plan servislerini farklı ağırlıkta öldürür; sihirbaz ve [dontkillmyapp.com](https://dontkillmyapp.com) rehberi bu yüzden var.
 - Syncthing'in DNS gerektiren özellikleri Android'de sınırlı olabilir.
 - Android 8 ve altı, x86 cihazlar desteklenmez.
+- Terminal etkileşimsizdir (`top`, `vi` gibi tam ekran programlar çalışmaz); SSH ve Tailscale henüz yok.
+- Telefon deposunu paylaşmak (Android 11+) bu proje Play Store dışı dağıtıldığı için mümkün; Play Store sürümü olmayacak.
 
 ## Geliştirme / Build
 

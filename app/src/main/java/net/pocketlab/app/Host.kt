@@ -185,10 +185,13 @@ object Host {
         }
         if (Store.isSetup(app)) startEnabled(app)
         Alerts.start(app)
+        Updates.start(app)
         sampler = Thread {
+            var n = 0
             while (true) {
                 try { Thread.sleep(3000) } catch (_: InterruptedException) { break }
                 runners.values.forEach { it.sample() }
+                if (n++ % 5 == 0) try { History.sample(app) } catch (_: Exception) {}   // 15 sn'de bir
             }
         }.also { it.isDaemon = true; it.start() }
     }
@@ -202,6 +205,7 @@ object Host {
 
     @Synchronized fun shutdown() {
         Alerts.stop()
+        Updates.stop()
         runners.values.forEach { it.stop() }
         try { api?.stop() } catch (_: Exception) {}
         api = null
