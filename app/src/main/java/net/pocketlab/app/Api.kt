@@ -210,6 +210,14 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
             else json(401, JSONObject().put("error", "bilet geçersiz veya süresi dolmuş"))
         }
 
+        // Yedek dosyası indirme: aynı tek kullanımlık bilet düzeni.
+        if (path == "/api/backups/download") {
+            if (!Store.useTicket(s.parameters["ticket"]?.firstOrNull())) return json(401, JSONObject().put("error", "bilet geçersiz veya süresi dolmuş"))
+            val info = Backup.find(ctx, s.parameters["name"]?.firstOrNull() ?: "") ?: return json(404, JSONObject().put("error", "yedek yok"))
+            return newFixedLengthResponse(Response.Status.OK, "application/octet-stream", java.io.FileInputStream(info.file), info.file.length())
+                .also { it.addHeader("Content-Disposition", "attachment; filename=\"${info.name}\"") }
+        }
+
         if (!authed(s)) return json(401, JSONObject().put("error", "oturum gerekli"))
 
         when {
@@ -224,6 +232,30 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
             path == "/api/alerts/test" && post -> {
                 Alerts.send(ctx, "Test uyarısı: PocketLab uyarıları çalışıyor.")
                 return json(200, JSONObject().put("ok", true))
+            }
+
+            path == "/api/backups" && !post -> return json(200, Backup.listJson(ctx))
+
+            path == "/api/backups/create" && post -> {
+                val pw = body(s).optString("password")
+                if (pw.isNotEmpty() && pw.length < 8) return json(400, JSONObject().put("error", "yedek parolası en az 8 karakter olmalı"))
+                return if (Backup.launch("oluştur") { Backup.create(ctx, pw.ifEmpty { null }) }) json(200, JSONObject().put("ok", true))
+                else json(409, JSONObject().put("error", "başka bir yedek işlemi sürüyor"))
+            }
+
+            (path == "/api/backups/verify" || path == "/api/backups/restore") && post -> {
+                val b = body(s)
+                val info = Backup.find(ctx, b.optString("name")) ?: return json(404, JSONObject().put("error", "yedek yok"))
+                val pw = b.optString("password").ifEmpty { null }
+                val restore = path.endsWith("restore")
+                return if (Backup.launch(if (restore) "geri yükle" else "doğrula") { if (restore) Backup.restore(ctx, info, pw) else Backup.verify(ctx, info, pw) })
+                    json(200, JSONObject().put("ok", true))
+                else json(409, JSONObject().put("error", "başka bir yedek işlemi sürüyor"))
+            }
+
+            path == "/api/backups/delete" && post -> {
+                val info = Backup.find(ctx, body(s).optString("name")) ?: return json(404, JSONObject().put("error", "yedek yok"))
+                return if (Backup.delete(info)) json(200, JSONObject().put("ok", true)) else json(403, JSONObject().put("error", "yalnızca PocketLab yedek klasöründeki dosya silinebilir"))
             }
 
             path == "/api/backup/ticket" && post -> return json(200, JSONObject().put("ticket", Store.newTicket()))
