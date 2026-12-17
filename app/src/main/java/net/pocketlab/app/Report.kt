@@ -46,6 +46,8 @@ object Report {
         appendLine("verdict: ${Compat.verdict(checks)}")
         appendLine("checks:")
         checks.forEach { appendLine("  - ${if (it.ok) "OK  " else "FAIL"} ${it.name}: ${it.detail}") }
+        appendLine("selftest:")
+        SelfTest.run(ctx).forEach { appendLine("  - ${if (it.ok) "OK  " else "FAIL"} ${it.id}: ${it.detail}") }
         val exits = exitReasons(ctx)
         appendLine("recent_exit_reasons: ${if (exits.isEmpty()) "-" else exits.joinToString("; ")}")
     }

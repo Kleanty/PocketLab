@@ -272,6 +272,8 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
                     .put("oemGuide", Compat.oemGuideUrl().toString()))
             }
 
+            path == "/api/selftest" -> return json(200, JSONObject().put("results", SelfTest.toJson(SelfTest.run(ctx))))
+
             path == "/api/report" -> {
                 val cs = Compat.run(ctx, Host.panelUp, Host.anyRunning())
                 val starts = Host.runners.values.sumOf { it.starts }
