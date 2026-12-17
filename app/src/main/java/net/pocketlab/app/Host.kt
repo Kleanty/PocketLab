@@ -33,6 +33,16 @@ class Runner(private val ctx: Context, val def: ServiceDef) {
     @Volatile var starts = 0; private set
     @Volatile var rssMb = 0L; private set
     @Volatile var cpuPct = 0.0; private set
+    /** Gerçek sağlık: süreç yaşıyor VE servis kendi portunda bağlantı kabul ediyor (sabit süre beklenmez). */
+    @Volatile var healthy = false; private set
+
+    /** stopped | starting | running | failed */
+    val state: String get() = when {
+        !running && wanted && lastExit.isNotEmpty() && starts > 0 -> "failed"
+        !running -> "stopped"
+        healthy -> "running"
+        else -> "starting"
+    }
 
     @Volatile private var proc: Process? = null
     private var thread: Thread? = null
@@ -101,6 +111,8 @@ class Runner(private val ctx: Context, val def: ServiceDef) {
         Store.setSavedPid(ctx, def.id, pid)
         lastTicks = 0; lastSampleMs = 0
         log.add("başladı (pid $pid)")
+        healthy = false
+        Thread { probe(p) }.also { it.isDaemon = true; it.start() }
         val reader = Thread {
             try { p.inputStream.bufferedReader().forEachLine { log.add(it.take(300)) } } catch (_: Exception) {}
         }.also { it.isDaemon = true; it.start() }
@@ -110,7 +122,23 @@ class Runner(private val ctx: Context, val def: ServiceDef) {
         log.add("bitti ($lastExit)")
         proc = null
         pid = -1
+        healthy = false
         rssMb = 0; cpuPct = 0.0
+    }
+
+    /** Süreç yaşadığı sürece portu yoklar; ilk başarılı bağlantıda healthy olur, 45 sn'de olmazsa uyarı yazar. */
+    private fun probe(p: Process) {
+        val t0 = System.currentTimeMillis()
+        var warned = false
+        while (p.isAlive) {
+            try {
+                java.net.Socket().use { it.connect(java.net.InetSocketAddress("127.0.0.1", def.port), 500) }
+                if (p.isAlive) { healthy = true; log.add("hazır (:${def.port}, ${(System.currentTimeMillis() - t0) / 1000} sn)") }
+                return
+            } catch (_: Exception) {}
+            if (!warned && System.currentTimeMillis() - t0 > 45_000) { warned = true; log.add("uyarı: 45 sn sonra port ${def.port} hâlâ yanıt vermiyor") }
+            try { Thread.sleep(500) } catch (_: InterruptedException) { return }
+        }
     }
 
     /** Process.pid() derleme API'sinde görünmüyor; yansıma ile dene, olmazsa eski "pid" alanına düş. */

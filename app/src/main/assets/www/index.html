@@ -279,6 +279,7 @@ function renderSvc(){
       <div class="desc">${esc(s.desc)}</div>
       <div class="meta">${meta}${!s.lan?` · ${t("lanOff")}`:""}</div>
       <div class="row">${link}${s.running?`<button class="b" data-restart="${s.id}">${t("restart")}</button>`:""}
+        ${s.id==="filebrowser"?`<button class="b" data-cred="${s.id}">${lang==="tr"?"Parola":"Password"}</button>`:""}
         <button class="b" data-log="${s.id}">${t("logs")}</button></div></div>
       <label class="sw"><input type="checkbox" data-toggle="${s.id}" ${s.enabled?"checked":""} ${s.available?"":"disabled"}><i></i></label>
     </div></div>`;
@@ -291,6 +292,13 @@ $("#p-svc").addEventListener("change", async e => {
 $("#p-svc").addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.open){ const s = state.services.find(x=>x.id===b.dataset.open); openUrl(`http://${svcHost()}:${s.port}/`); }
+  if (b.dataset.cred){
+    const c = await api(`/api/service/${b.dataset.cred}/credentials`); copy(c.password);
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;left:12px;right:12px;bottom:80px;z-index:50;background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:12px;word-break:break-all";
+    d.textContent = (lang==="tr"?"Kullanıcı: ":"User: ") + c.user + "  ·  " + (lang==="tr"?"Parola: ":"Password: ") + c.password + (lang==="tr"?"  (kopyalandı)":"  (copied)");
+    document.body.appendChild(d); setTimeout(() => d.remove(), 20000); return;
+  }
   if (b.dataset.restart){ b.disabled = true; await api(`/api/service/${b.dataset.restart}/restart`,{body:{}}); setTimeout(refresh,1500); }
   if (b.dataset.log){ logSel = b.dataset.log; goPage(3); loadLog(); }
 });
