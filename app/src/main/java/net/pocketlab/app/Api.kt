@@ -262,7 +262,7 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
                 return json(200, JSONObject().put("ok", true))
             }
 
-            path == "/api/history" -> return json(200, History.toJson())
+            path == "/api/history" -> return json(200, History.toJson(s.parameters["range"]?.firstOrNull() ?: "1h"))
 
             path == "/api/term" && post -> return term(s)
 
