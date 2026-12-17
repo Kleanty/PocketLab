@@ -146,6 +146,7 @@ let state = null, compat = null, logSel = null, page = 0;
 
 async function api(path, opt = {}) {
   const h = {"Content-Type":"application/json"}; if (token) h["x-token"] = token;
+  if (window.Android && Android.localKey) h["x-local"] = Android.localKey();
   const r = await fetch(path, {method: opt.body ? "POST" : (opt.method||"GET"), headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined});
   let j = {}; try { j = await r.json(); } catch(e){}
   if (r.status === 401 && path !== "/api/auth/login") { showAuth(); throw new Error("auth"); }
@@ -172,7 +173,7 @@ document.querySelectorAll("#nav button")[0].classList.add("on");
 
 /* ---------- kimlik doğrulama ---------- */
 async function showAuth() {
-  const st = await fetch("/api/auth/status", {headers: token?{"x-token":token}:{}}).then(r=>r.json());
+  const st = await fetch("/api/auth/status", {headers: Object.assign(token?{"x-token":token}:{}, (window.Android && Android.localKey) ? {"x-local":Android.localKey()} : {})}).then(r=>r.json());
   if (st.authed) { hideAuth(); return start(); }
   const m = $("#auth"); m.classList.add("show");
   if (!st.setup) {
