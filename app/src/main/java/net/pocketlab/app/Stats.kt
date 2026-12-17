@@ -48,6 +48,9 @@ object Stats {
             val d = r.def
             arr.put(JSONObject()
                 .put("id", d.id).put("name", d.name).put("desc", d.desc).put("port", d.port)
+                .put("profile", d.profile).put("license", d.license).put("minRamMb", d.minRamMb)
+                .put("recommendedRamMb", d.recommendedRamMb).put("diskMb", d.diskMb)
+                .put("dependencies", JSONArray(d.dependencies)).put("conflicts", JSONArray(d.conflicts))
                 .put("experimental", d.experimental).put("lan", d.lan)
                 .put("available", Catalog.bin(ctx, d).exists())
                 .put("enabled", Store.enabled(ctx, d.id))

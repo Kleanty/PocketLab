@@ -126,6 +126,7 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
             401 -> Response.Status.UNAUTHORIZED
             403 -> Response.Status.FORBIDDEN
             404 -> Response.Status.NOT_FOUND
+            409 -> Response.Status.CONFLICT
             else -> Response.Status.INTERNAL_ERROR
         }
         return newFixedLengthResponse(st, "application/json; charset=utf-8", body).also {
@@ -280,7 +281,15 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
                     return json(200, JSONObject().put("user", c.first).put("password", c.second))
                 }
                 when (parts.getOrNull(1)) {
-                    "start" -> if (post) { Store.setEnabled(ctx, r.def.id, true); r.start() }
+                    "start" -> if (post) {
+                        // Önce bağımlılıklar, sonra kendisi; çakışma/port sorunu varsa başlatma ve nedenini söyle.
+                        val order = r.def.dependencies.mapNotNull { Host.runners[it] } + r
+                        for (x in order) {
+                            val err = Catalog.preflight(x.def)
+                            if (err != null) return json(409, JSONObject().put("error", err))
+                        }
+                        order.forEach { Store.setEnabled(ctx, it.def.id, true); it.start() }
+                    }
                     "stop" -> if (post) { Store.setEnabled(ctx, r.def.id, false); r.stop() }
                     "restart" -> if (post) {
                         r.stop()

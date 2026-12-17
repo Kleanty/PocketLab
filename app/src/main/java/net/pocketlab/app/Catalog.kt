@@ -15,16 +15,48 @@ data class ServiceDef(
     val port: Int,
     val experimental: Boolean = false,
     /** false ise servis yalnızca telefonun kendisinden (127.0.0.1) erişilebilir; kendi kimlik doğrulaması olmayanlar için. */
-    val lan: Boolean = true
+    val lan: Boolean = true,
+    val profile: String = "native",
+    val license: String = "",
+    val category: String = "",
+    val source: String = "",
+    val minRamMb: Int = 0,
+    val recommendedRamMb: Int = 0,
+    val diskMb: Int = 0,
+    val dependencies: List<String> = emptyList(),
+    val conflicts: List<String> = emptyList()
 )
 
 object Catalog {
-    val all = listOf(
-        ServiceDef("filebrowser", "File Browser", "Telefondaki dosyalarına tarayıcıdan eriş, yükle, indir.", "libfilebrowser.so", 8080),
-        ServiceDef("caddy", "Caddy (web sitesi)", "share/www klasörünü web sitesi olarak yayınlar.", "libcaddy.so", 8081),
-        ServiceDef("syncthing", "Syncthing", "Cihazlar arası dosya eşitleme. Deneysel: DNS gerektiren özellikler Android'de sınırlı olabilir.",
-            "libsyncthing.so", 8384, experimental = true, lan = false)
-    )
+    /** Servis tanımları assets/services.json manifestinden yüklenir (bkz. [load]). */
+    @Volatile var all: List<ServiceDef> = emptyList()
+        private set
+
+    @Synchronized fun load(ctx: Context) {
+        if (all.isNotEmpty()) return
+        val root = org.json.JSONObject(ctx.assets.open("services.json").bufferedReader().use { it.readText() })
+        val arr = root.getJSONArray("services")
+        fun list(o: org.json.JSONObject, k: String) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
+        all = (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            ServiceDef(o.getString("id"), o.getString("name"), o.optString("desc"), o.getString("lib"), o.getInt("port"),
+                o.optBoolean("experimental"), o.optBoolean("lan", true), o.optString("profile", "native"), o.optString("license"),
+                o.optString("category"), o.optString("source"), o.optInt("minRamMb"), o.optInt("recommendedRamMb"), o.optInt("diskMb"),
+                list(o, "dependencies"), list(o, "conflicts"))
+        }
+    }
+
+    /** Başlatmadan önce kontrol: port çakışması ve çakışan servis. Sorun yoksa null. */
+    fun preflight(d: ServiceDef): String? {
+        val clash = d.conflicts.firstOrNull { Host.runners[it]?.running == true }
+        if (clash != null) return "${byId(clash)?.name ?: clash} çalışırken başlatılamaz (çakışma)"
+        val self = Host.runners[d.id]
+        if (self?.running != true) {
+            try { java.net.ServerSocket(d.port).close() }
+            catch (_: Exception) { return "port ${d.port} başka bir uygulama tarafından kullanılıyor" }
+        }
+        return null
+    }
 
     fun byId(id: String) = all.firstOrNull { it.id == id }
 

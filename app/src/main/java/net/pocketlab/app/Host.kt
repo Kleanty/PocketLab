@@ -202,6 +202,7 @@ object Host {
     @Synchronized fun init(ctx: Context) {
         if (api != null) return
         val app = ctx.applicationContext
+        Catalog.load(app)
         Catalog.all.forEach { runners[it.id] = Runner(app, it) }
         startedAt = System.currentTimeMillis()
         try {

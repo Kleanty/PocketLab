@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "note": "RAM ve disk değerleri tahminidir (cihazda ölçülmedi); ölçüm sonrası güncellenecek.",
+  "services": [
+    {
+      "id": "filebrowser", "name": "File Browser",
+      "desc": "Telefondaki dosyalarına tarayıcıdan eriş, yükle, indir.",
+      "lib": "libfilebrowser.so", "port": 8080, "lan": true, "experimental": false,
+      "profile": "native", "license": "Apache-2.0", "category": "files",
+      "source": "https://github.com/filebrowser/filebrowser",
+      "minRamMb": 64, "recommendedRamMb": 128, "diskMb": 60,
+      "dependencies": [], "conflicts": []
+    },
+    {
+      "id": "caddy", "name": "Caddy (web sitesi)",
+      "desc": "share/www klasörünü web sitesi olarak yayınlar.",
+      "lib": "libcaddy.so", "port": 8081, "lan": true, "experimental": false,
+      "profile": "native", "license": "Apache-2.0", "category": "network",
+      "source": "https://github.com/caddyserver/caddy",
+      "minRamMb": 32, "recommendedRamMb": 64, "diskMb": 50,
+      "dependencies": [], "conflicts": []
+    },
+    {
+      "id": "syncthing", "name": "Syncthing",
+      "desc": "Cihazlar arası dosya eşitleme. Deneysel: DNS gerektiren özellikler Android'de sınırlı olabilir.",
+      "lib": "libsyncthing.so", "port": 8384, "lan": false, "experimental": true,
+      "profile": "experimental", "license": "MPL-2.0", "category": "files",
+      "source": "https://github.com/syncthing/syncthing",
+      "minRamMb": 128, "recommendedRamMb": 256, "diskMb": 50,
+      "dependencies": [], "conflicts": []
+    }
+  ]
+}
