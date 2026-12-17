@@ -45,6 +45,12 @@ object Store {
         return MessageDigest.isEqual(calc, Base64.decode(h, Base64.NO_WRAP))
     }
 
+    /** Servislere verilen rastgele parola (okunabilir, belirsiz karakterler hariç). */
+    fun randomPassword(len: Int = 16): String {
+        val a = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        return (1..len).map { a[rng.nextInt(a.length)] }.joinToString("")
+    }
+
     fun newToken(): String {
         val b = ByteArray(32).also { rng.nextBytes(it) }
         val t = b.joinToString("") { "%02x".format(it) }

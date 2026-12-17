@@ -188,7 +188,6 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
                 val pw = body(s).optString("password")
                 if (pw.length < Store.MIN_PASSWORD) return json(400, JSONObject().put("error", "parola en az ${Store.MIN_PASSWORD} karakter olmalı"))
                 Store.setPassword(ctx, pw)
-                Catalog.onPasswordSet(ctx, pw) { Host.events.add(it) }
                 return json(200, JSONObject().put("token", Store.newToken()))
             }
             "/api/auth/login" -> {
@@ -269,19 +268,17 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
             path == "/api/auth/password" && post -> {
                 val pw = body(s).optString("password")
                 if (pw.length < Store.MIN_PASSWORD) return json(400, JSONObject().put("error", "parola en az ${Store.MIN_PASSWORD} karakter olmalı"))
-                val fb = Host.runners["filebrowser"]
-                val wasRunning = fb?.wanted == true
-                fb?.stop()
-                Thread.sleep(1500)
                 Store.setPassword(ctx, pw)
-                Catalog.onPasswordSet(ctx, pw) { Host.events.add(it) }
-                if (wasRunning) fb?.start()
                 return json(200, JSONObject().put("token", Store.newToken()))
             }
 
             path.startsWith("/api/service/") -> {
                 val parts = path.removePrefix("/api/service/").split('/')
                 val r = Host.runners[parts.getOrNull(0) ?: ""] ?: return json(404, JSONObject().put("error", "servis yok"))
+                if (parts.getOrNull(1) == "credentials" && !post) {
+                    val c = Catalog.credentials(ctx, r.def.id) ?: return json(404, JSONObject().put("error", "bu servisin parolası yok"))
+                    return json(200, JSONObject().put("user", c.first).put("password", c.second))
+                }
                 when (parts.getOrNull(1)) {
                     "start" -> if (post) { Store.setEnabled(ctx, r.def.id, true); r.start() }
                     "stop" -> if (post) { Store.setEnabled(ctx, r.def.id, false); r.stop() }

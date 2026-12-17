@@ -52,6 +52,8 @@ object Stats {
                 .put("available", Catalog.bin(ctx, d).exists())
                 .put("enabled", Store.enabled(ctx, d.id))
                 .put("running", r.running)
+                .put("healthy", r.healthy)
+                .put("state", r.state)
                 .put("starts", r.starts)
                 .put("pid", r.pid)
                 .put("rssMb", r.rssMb)

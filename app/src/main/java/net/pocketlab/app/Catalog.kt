@@ -73,6 +73,10 @@ object Catalog {
 
     /** Başlatmadan hemen önce çalışır (ilk kurulum işleri). */
     fun prepare(ctx: Context, d: ServiceDef) {
+        if (d.id == "filebrowser" && (!Store.getStr(ctx, "svc_pw_filebrowser", "").isNotEmpty() ||
+                !File(dataDir(ctx, d), "filebrowser.db").exists())) {
+            provisionFileBrowser(ctx) { Host.events.add(it) }
+        }
         if (d.id == "caddy") {
             val index = File(wwwDir(ctx), "index.html")
             if (!index.exists()) {
@@ -82,18 +86,27 @@ object Catalog {
         }
     }
 
-    /** Panel parolası belirlenince/değişince File Browser kullanıcısını aynı parolayla (yeniden) oluşturur. */
-    fun onPasswordSet(ctx: Context, pw: String, log: (String) -> Unit) {
+    /** Servis parolaları panel parolasından bağımsızdır: her servis kendi rastgele parolasını alır. */
+    fun credentials(ctx: Context, id: String): Pair<String, String>? {
+        if (id != "filebrowser") return null
+        var pw = Store.getStr(ctx, "svc_pw_filebrowser", "")
+        if (pw.isEmpty()) { pw = Store.randomPassword(); Store.putStr(ctx, "svc_pw_filebrowser", pw) }
+        return "admin" to pw
+    }
+
+    /** File Browser veritabanını (yeniden) oluşturur ve admin kullanıcısını servis parolasıyla ekler. */
+    fun provisionFileBrowser(ctx: Context, log: (String) -> Unit) {
         val fb = byId("filebrowser") ?: return
         val bin = bin(ctx, fb)
         if (!bin.exists()) { log("File Browser ikilisi yok, kullanıcı oluşturulamadı"); return }
+        val (user, pw) = credentials(ctx, "filebrowser")!!
         val dir = dataDir(ctx, fb)
         val db = File(dir, "filebrowser.db")
         db.delete()
         val env = env(ctx, fb)
         val ok1 = runOnce(listOf(bin.absolutePath, "config", "init", "-d", db.absolutePath), dir, env, log)
-        val ok2 = runOnce(listOf(bin.absolutePath, "users", "add", "admin", pw, "--perm.admin", "-d", db.absolutePath), dir, env, log)
-        log("File Browser kullanıcısı: ${if (ok1 && ok2) "hazır (kullanıcı adı: admin, parola: panel parolası)" else "OLUŞTURULAMADI"}")
+        val ok2 = runOnce(listOf(bin.absolutePath, "users", "add", user, pw, "--perm.admin", "-d", db.absolutePath), dir, env, log)
+        log("File Browser kullanıcısı: ${if (ok1 && ok2) "hazır (kullanıcı: $user; parola panelde, Servisler > File Browser > Parola)" else "OLUŞTURULAMADI"}")
     }
 
     private fun runOnce(cmd: List<String>, dir: File, env: Map<String, String>, log: (String) -> Unit): Boolean = try {
