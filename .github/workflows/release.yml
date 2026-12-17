@@ -4,6 +4,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Yayımlanacak sürüm etiketi, örn. v0.2.0 (boş bırakırsan yalnızca deneme çalıştırması yapılır)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -11,6 +16,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
 
@@ -56,7 +63,7 @@ jobs:
       - name: APK'ları doğrula ve adlandır
         id: pack
         run: |
-          TAG="${GITHUB_REF_NAME:-dev}"
+          TAG="$RELEASE_TAG"
           if [ "${{ steps.ks.outputs.signed }}" = "true" ]; then dir=release; else dir=debug; fi
           mkdir -p dist
           for f in app/build/outputs/apk/$dir/*.apk; do
@@ -80,7 +87,7 @@ jobs:
 
       - name: Sürüm notunu yaz
         run: |
-          TAG="${GITHUB_REF_NAME:-dev}"
+          TAG="$RELEASE_TAG"
           {
             if [ "${{ steps.ks.outputs.signed }}" != "true" ]; then
               echo "> ⚠️ **Ön sürüm / test:** bu APK debug anahtarıyla imzalı. Sonraki sürümlere üstüne kurulamayabilir (önce kaldırmak gerekebilir). / Debug-signed test build: later versions may require uninstalling first."
@@ -104,20 +111,21 @@ jobs:
           } > notes.md
 
       - name: Release oluştur
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || inputs.tag != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # Sürümü GitHub arayüzünden elle oluşturduysan (etiketle birlikte), dosyaları ona yükler.
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
-            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md --prerelease
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" dist/* --clobber
+            gh release edit "$RELEASE_TAG" --notes-file notes.md --prerelease
           else
-            gh release create "$GITHUB_REF_NAME" dist/* --title "PocketLab $GITHUB_REF_NAME" --notes-file notes.md --prerelease
+            # Etiket yoksa bu commit üzerinde sunucu tarafında oluşturulur (elle tag push'a gerek kalmaz).
+            gh release create "$RELEASE_TAG" dist/* --target "$GITHUB_SHA" --title "PocketLab $RELEASE_TAG" --notes-file notes.md --prerelease
           fi
 
       - name: Test çalıştırmasında dosyaları sakla
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && inputs.tag == '' }}
         uses: actions/upload-artifact@v4
         with:
           name: pocketlab-release-dry-run
