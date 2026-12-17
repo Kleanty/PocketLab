@@ -24,7 +24,9 @@ data class ServiceDef(
     val recommendedRamMb: Int = 0,
     val diskMb: Int = 0,
     val dependencies: List<String> = emptyList(),
-    val conflicts: List<String> = emptyList()
+    val conflicts: List<String> = emptyList(),
+    /** Kendini sınamak için: ikiliyi bu argümanlarla çalıştırınca sürüm yazmalı (cihaz öz testi). */
+    val versionArgs: List<String> = listOf("--version")
 )
 
 object Catalog {
@@ -42,7 +44,7 @@ object Catalog {
             ServiceDef(o.getString("id"), o.getString("name"), o.optString("desc"), o.getString("lib"), o.getInt("port"),
                 o.optBoolean("experimental"), o.optBoolean("lan", true), o.optString("profile", "native"), o.optString("license"),
                 o.optString("category"), o.optString("source"), o.optInt("minRamMb"), o.optInt("recommendedRamMb"), o.optInt("diskMb"),
-                list(o, "dependencies"), list(o, "conflicts"))
+                list(o, "dependencies"), list(o, "conflicts"), list(o, "versionArgs").ifEmpty { listOf("--version") })
         }
     }
 
