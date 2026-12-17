@@ -14,7 +14,8 @@ import org.json.JSONObject
  */
 class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
 
-    private val failures = ArrayDeque<Long>()
+    /** IP başına hatalı giriş zamanları: bir istemci diğerlerini kilitleyemesin. */
+    private val failures = HashMap<String, ArrayDeque<Long>>()
 
     override fun serve(s: IHTTPSession): Response {
         // CORS: panel başka bir telefonun API'sine (çoklu telefon izleme) tarayıcıdan bağlanabilsin.
@@ -30,7 +31,7 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
 
     private fun cors(r: Response): Response {
         r.addHeader("Access-Control-Allow-Origin", "*")
-        r.addHeader("Access-Control-Allow-Headers", "content-type, x-token")
+        r.addHeader("Access-Control-Allow-Headers", "content-type, x-token, x-local")
         r.addHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         return r
     }
@@ -40,7 +41,7 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
      * telefondaki uygulamadan (loopback) ve oturum açıkken çalışır; ağdan gelen istekler reddedilir.
      */
     private fun term(s: IHTTPSession): Response {
-        if (!isLoopback(s)) return json(403, JSONObject().put("error", "terminal yalnızca telefondaki uygulamadan kullanılabilir"))
+        if (!isLocal(s)) return json(403, JSONObject().put("error", "terminal yalnızca telefondaki uygulamadan kullanılabilir"))
         val b = body(s)
         val cmd = b.optString("cmd").trim()
         if (cmd.isEmpty()) return json(400, JSONObject().put("error", "komut boş"))
@@ -137,6 +138,16 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
         return ip.startsWith("127.") || ip == "::1" || ip == "0:0:0:0:0:0:0:1"
     }
 
+    /**
+     * "Telefonun kendisi" = loopback VE uygulamaya özel anahtar. Loopback tek başına yetmez: telefondaki başka
+     * bir uygulama da 127.0.0.1'e bağlanabilir. Anahtarı yalnızca uygulamanın WebView köprüsü verir.
+     */
+    private fun isLocal(s: IHTTPSession): Boolean {
+        if (!isLoopback(s)) return false
+        val k = s.headers["x-local"] ?: return false
+        return java.security.MessageDigest.isEqual(k.toByteArray(), Store.localKey.toByteArray())
+    }
+
     private fun body(s: IHTTPSession): JSONObject {
         val files = HashMap<String, String>()
         s.parseBody(files)
@@ -146,13 +157,16 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
 
     private fun authed(s: IHTTPSession) = Store.validToken(s.headers["x-token"])
 
-    private fun tooManyFailures(): Boolean = synchronized(failures) {
+    private fun tooManyFailures(ip: String): Boolean = synchronized(failures) {
         val now = System.currentTimeMillis()
-        while (failures.isNotEmpty() && now - failures.first() > 60_000) failures.removeFirst()
-        failures.size >= 5
+        failures.values.forEach { q -> while (q.isNotEmpty() && now - q.first() > 60_000) q.removeFirst() }
+        failures.entries.removeAll { it.value.isEmpty() }
+        (failures[ip]?.size ?: 0) >= 5
     }
 
-    private fun recordFailure() = synchronized(failures) { failures.addLast(System.currentTimeMillis()) }
+    private fun recordFailure(ip: String) = synchronized(failures) {
+        failures.getOrPut(ip) { ArrayDeque() }.addLast(System.currentTimeMillis())
+    }
 
     // ---------- API ----------
 
@@ -165,12 +179,12 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
             "/api/auth/status" -> return json(200, JSONObject()
                 .put("setup", Store.isSetup(ctx))
                 .put("authed", authed(s))
-                .put("local", isLoopback(s))
+                .put("local", isLocal(s))
                 .put("minPassword", Store.MIN_PASSWORD))
             "/api/auth/setup" -> {
                 if (!post) return json(400, JSONObject().put("error", "POST gerekli"))
                 if (Store.isSetup(ctx)) return json(403, JSONObject().put("error", "zaten kurulu"))
-                if (!isLoopback(s)) return json(403, JSONObject().put("error", "ilk kurulum yalnızca telefondaki uygulamadan yapılabilir"))
+                if (!isLocal(s)) return json(403, JSONObject().put("error", "ilk kurulum yalnızca telefondaki uygulamadan yapılabilir"))
                 val pw = body(s).optString("password")
                 if (pw.length < Store.MIN_PASSWORD) return json(400, JSONObject().put("error", "parola en az ${Store.MIN_PASSWORD} karakter olmalı"))
                 Store.setPassword(ctx, pw)
@@ -179,12 +193,12 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
             }
             "/api/auth/login" -> {
                 if (!post) return json(400, JSONObject().put("error", "POST gerekli"))
-                if (tooManyFailures()) return json(403, JSONObject().put("error", "çok fazla hatalı deneme, 1 dakika bekle"))
+                if (tooManyFailures(s.remoteIpAddress ?: "?")) return json(403, JSONObject().put("error", "çok fazla hatalı deneme, 1 dakika bekle"))
                 val pw = body(s).optString("password")
                 return if (Store.isSetup(ctx) && Store.verify(ctx, pw)) {
                     json(200, JSONObject().put("token", Store.newToken()))
                 } else {
-                    recordFailure()
+                    recordFailure(s.remoteIpAddress ?: "?")
                     json(401, JSONObject().put("error", "parola yanlış"))
                 }
             }
@@ -214,7 +228,7 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
 
             path == "/api/backup/ticket" && post -> return json(200, JSONObject().put("ticket", Store.newTicket()))
 
-            path == "/api/state" -> return json(200, Stats.state(ctx).put("local", isLoopback(s)))
+            path == "/api/state" -> return json(200, Stats.state(ctx).put("local", isLocal(s)))
 
             path == "/api/compat" -> {
                 val cs = Compat.run(ctx, Host.panelUp, Host.anyRunning())

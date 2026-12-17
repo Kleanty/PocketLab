@@ -80,6 +80,8 @@ class MainActivity : Activity() {
 
     /** Panelin (yalnızca 127.0.0.1'den yüklenen) JavaScript'inin çağırabildiği Android işlevleri. */
     inner class Bridge {
+        @JavascriptInterface fun localKey(): String = Store.localKey
+
         @JavascriptInterface
         fun requestBattery() = runOnUiThread {
             try {

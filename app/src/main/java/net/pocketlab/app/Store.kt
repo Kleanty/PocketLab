@@ -18,6 +18,9 @@ object Store {
     private val tokens = ConcurrentHashMap<String, Long>()
     private val rng = SecureRandom()
 
+    /** Her süreç başlangıcında yenilenen anahtar; yalnızca uygulamanın kendi WebView köprüsü bunu verir. */
+    val localKey: String = ByteArray(24).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+
     private fun p(ctx: Context): SharedPreferences = ctx.getSharedPreferences("pocketlab", Context.MODE_PRIVATE)
 
     fun isSetup(ctx: Context) = p(ctx).contains("pw_hash")
