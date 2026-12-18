@@ -279,7 +279,7 @@ function renderSvc(){
       <div class="desc">${esc(s.desc)}</div>
       <div class="meta">${meta}${!s.lan?` · ${t("lanOff")}`:""}</div>
       <div class="row">${link}${s.running?`<button class="b" data-restart="${s.id}">${t("restart")}</button>`:""}
-        ${s.id==="filebrowser"?`<button class="b" data-cred="${s.id}">${lang==="tr"?"Parola":"Password"}</button>`:""}
+        ${s.creds?`<button class="b" data-cred="${s.id}">${lang==="tr"?"Parola":"Password"}</button>`:""}
         <button class="b" data-log="${s.id}">${t("logs")}</button></div></div>
       <label class="sw"><input type="checkbox" data-toggle="${s.id}" ${s.enabled?"checked":""} ${s.available?"":"disabled"}><i></i></label>
     </div></div>`;

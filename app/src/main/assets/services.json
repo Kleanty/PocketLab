@@ -64,6 +64,69 @@
       "versionArgs": [
         "--version"
       ]
+    },
+    {
+      "id": "dufs",
+      "name": "Dufs (WebDAV)",
+      "desc": "Dosya sunucusu: tarayıcıdan yükle/indir ve WebDAV ile bağlan. Giriş: panelde Parola düğmesi.",
+      "lib": "libdufs.so",
+      "port": 5000,
+      "lan": true,
+      "experimental": false,
+      "profile": "native",
+      "license": "MIT OR Apache-2.0",
+      "category": "files",
+      "source": "https://github.com/sigoden/dufs",
+      "minRamMb": 16,
+      "recommendedRamMb": 48,
+      "diskMb": 10,
+      "dependencies": [],
+      "conflicts": [],
+      "versionArgs": [
+        "--version"
+      ]
+    },
+    {
+      "id": "ntfy",
+      "name": "ntfy (bildirim sunucusu)",
+      "desc": "Kendi push bildirim sunucun: uyarıları başka telefonlara gönder. Deneysel.",
+      "lib": "libntfy.so",
+      "port": 8090,
+      "lan": true,
+      "experimental": true,
+      "profile": "experimental",
+      "license": "Apache-2.0 OR GPL-2.0",
+      "category": "network",
+      "source": "https://github.com/binwiederhier/ntfy",
+      "minRamMb": 32,
+      "recommendedRamMb": 64,
+      "diskMb": 30,
+      "dependencies": [],
+      "conflicts": [],
+      "versionArgs": [
+        "--help"
+      ]
+    },
+    {
+      "id": "navidrome",
+      "name": "Navidrome (müzik)",
+      "desc": "Müzik sunucusu: share/music klasörünü yayınlar. Deneysel; dönüştürme için ffmpeg yok.",
+      "lib": "libnavidrome.so",
+      "port": 4533,
+      "lan": true,
+      "experimental": true,
+      "profile": "experimental",
+      "license": "GPL-3.0",
+      "category": "media",
+      "source": "https://github.com/navidrome/navidrome",
+      "minRamMb": 128,
+      "recommendedRamMb": 256,
+      "diskMb": 60,
+      "dependencies": [],
+      "conflicts": [],
+      "versionArgs": [
+        "--help"
+      ]
     }
   ]
 }

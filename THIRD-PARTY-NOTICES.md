@@ -8,6 +8,9 @@ official binaries, each under its own license. Exact versions are listed in each
 | File Browser | Apache-2.0 | https://github.com/filebrowser/filebrowser |
 | Caddy | Apache-2.0 | https://github.com/caddyserver/caddy |
 | Syncthing | MPL-2.0 | https://github.com/syncthing/syncthing |
+| Dufs | MIT OR Apache-2.0 | https://github.com/sigoden/dufs |
+| ntfy | Apache-2.0 OR GPL-2.0 | https://github.com/binwiederhier/ntfy |
+| Navidrome | GPL-3.0 (source offer: see link and release tag) | https://github.com/navidrome/navidrome |
 | NanoHTTPD (library) | BSD-3-Clause | https://github.com/NanoHttpd/nanohttpd |
 
 The binaries are downloaded unmodified from the projects' official GitHub releases at build time by
