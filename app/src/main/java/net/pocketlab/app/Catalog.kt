@@ -84,6 +84,8 @@ object Catalog {
         "caddy" -> listOf("file-server", "--listen", ":${d.port}", "--root", wwwDir(ctx).absolutePath)
         // Syncthing v2'de --no-restart/--no-upgrade bayrakları yok; ayarlar ortam değişkenleriyle verilir (bkz. env).
         "syncthing" -> listOf("serve")
+        "dufs" -> listOf("-b", "0.0.0.0", "-p", d.port.toString(), "-A", "-a", "admin:${credentials(ctx, "dufs")!!.second}@/:rw", fileRoot(ctx).absolutePath)
+        "ntfy" -> listOf("serve", "--config", File(dataDir(ctx, d), "server.yml").absolutePath)
         else -> emptyList()
     }
 
@@ -96,13 +98,24 @@ object Catalog {
             "XDG_CONFIG_HOME" to "$dir/config",
             "TMPDIR" to ctx.cacheDir.absolutePath
         )
-        return if (d.id == "syncthing") base + mapOf(
-            "STHOMEDIR" to dir,
-            "STGUIADDRESS" to "127.0.0.1:${d.port}",
-            "STNOBROWSER" to "1",
-            "STNORESTART" to "1",
-            "STNOUPGRADE" to "1"
-        ) else base
+        return when (d.id) {
+            "syncthing" -> base + mapOf(
+                "STHOMEDIR" to dir,
+                "STGUIADDRESS" to "127.0.0.1:${d.port}",
+                "STNOBROWSER" to "1",
+                "STNORESTART" to "1",
+                "STNOUPGRADE" to "1"
+            )
+            // İlk yönetici kullanıcı servis parolasıyla hazır gelir; ilk gelenin yönetici olması (LAN'da yarış) engellenir.
+            "navidrome" -> base + mapOf(
+                "ND_MUSICFOLDER" to File(shareDir(ctx), "music").apply { mkdirs() }.absolutePath,
+                "ND_DATAFOLDER" to dir,
+                "ND_PORT" to d.port.toString(),
+                "ND_ADDRESS" to "0.0.0.0",
+                "ND_DEVAUTOCREATEADMINPASSWORD" to (credentials(ctx, "navidrome")?.second ?: "")
+            )
+            else -> base
+        }
     }
 
     /** Başlatmadan hemen önce çalışır (ilk kurulum işleri). */
@@ -111,6 +124,7 @@ object Catalog {
                 !File(dataDir(ctx, d), "filebrowser.db").exists())) {
             provisionFileBrowser(ctx) { Host.events.add(it) }
         }
+        if (d.id == "ntfy") prepareNtfy(ctx, d)
         if (d.id == "caddy") {
             val index = File(wwwDir(ctx), "index.html")
             if (!index.exists()) {
@@ -121,11 +135,35 @@ object Catalog {
     }
 
     /** Servis parolaları panel parolasından bağımsızdır: her servis kendi rastgele parolasını alır. */
+    /** Parolası olan servisler: her biri kendi rastgele parolasını kullanır (panel parolasından bağımsız). */
+    private val credServices = setOf("filebrowser", "dufs", "ntfy", "navidrome")
+
+    fun hasCredentials(id: String) = id in credServices
+
     fun credentials(ctx: Context, id: String): Pair<String, String>? {
-        if (id != "filebrowser") return null
-        var pw = Store.getStr(ctx, "svc_pw_filebrowser", "")
-        if (pw.isEmpty()) { pw = Store.randomPassword(); Store.putStr(ctx, "svc_pw_filebrowser", pw) }
+        if (id !in credServices) return null
+        val key = "svc_pw_$id"
+        var pw = Store.getStr(ctx, key, "")
+        if (pw.isEmpty()) { pw = Store.randomPassword(); Store.putStr(ctx, key, pw) }
         return "admin" to pw
+    }
+
+    /** ntfy: erişimi varsayılan kapat (deny-all), yönetici kullanıcıyı servis parolasıyla oluştur. */
+    private fun prepareNtfy(ctx: Context, d: ServiceDef) {
+        val dir = dataDir(ctx, d)
+        val yml = File(dir, "server.yml")
+        yml.writeText(
+            "listen-http: \":${d.port}\"\n" +
+                "cache-file: \"${File(dir, "cache.db").absolutePath}\"\n" +
+                "auth-file: \"${File(dir, "auth.db").absolutePath}\"\n" +
+                "auth-default-access: \"deny-all\"\n"
+        )
+        if (!File(dir, "auth.db").exists()) {
+            val pw = credentials(ctx, "ntfy")!!.second
+            val env = env(ctx, d) + ("NTFY_PASSWORD" to pw)
+            val ok = runOnce(listOf(bin(ctx, d).absolutePath, "user", "add", "--config", yml.absolutePath, "--role=admin", "admin"), dir, env) { Host.events.add(it) }
+            Host.events.add("ntfy yönetici kullanıcısı: " + if (ok) "hazır (kullanıcı: admin; parola panelde)" else "OLUŞTURULAMADI (deneysel)")
+        }
     }
 
     /** File Browser veritabanını (yeniden) oluşturur ve admin kullanıcısını servis parolasıyla ekler. */

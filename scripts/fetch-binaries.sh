@@ -28,6 +28,7 @@ MODE=verify
 { [ "${UPDATE_LOCK:-}" = 1 ] || [ ! -f "$LOCK" ]; } && MODE=update
 NEWLOCK="$tmp/new.lock"; : > "$NEWLOCK"
 echo ">> kilit modu: $MODE"
+ACCEPT_NEW=0   # 1: bu servis kilitte yok (yeni eklendi); özetleri ilk indirmede kaydet
 pin() { awk -v n="$1" '$1=="version"&&$2==n{print $3}' "$LOCK"; }   # kilitten sürüm
 
 put() {  # put <abi> <kaynak-dosya> <lib-adı>
@@ -42,6 +43,7 @@ fetch() {  # fetch <url> <çıktı>: indirir, SHA-256'yı kilitle doğrular
   key="$(basename "$1")"; sum="$(sha256sum "$2" | cut -d' ' -f1)"
   echo "sha $key $sum" >> "$NEWLOCK"
   if [ "$MODE" = verify ]; then
+    if [ "$ACCEPT_NEW" = 1 ] && ! awk -v k="$key" '$1=="sha"&&$2==k{f=1}END{exit !f}' "$LOCK"; then return 0; fi
     want="$(awk -v k="$key" '$1=="sha"&&$2==k{print $3}' "$LOCK")"
     [ -n "$want" ] || { echo "HATA: $key kilit dosyasında yok" >&2; exit 1; }
     [ "$want" = "$sum" ] || { echo "HATA: SHA-256 uyuşmuyor: $key" >&2; exit 1; }
@@ -90,9 +92,57 @@ for pair in arm64:arm64-v8a arm:armeabi-v7a; do
 done
 echo "syncthing $ST" >> app/binaries.version
 
+# --- Yeni servisler: kilitte yoksa son sürüm alınır ve özetleri kilide eklenir (ilk kullanımda güven) ---
+begin() {  # begin <ad> <owner/repo> -> TAG
+  TAG=""
+  [ "$MODE" = verify ] && TAG="$(pin "$1")"
+  if [ -z "$TAG" ]; then TAG="$(latest "$2")"; ACCEPT_NEW=1; else ACCEPT_NEW=0; fi
+  [ "$MODE" = update ] && ACCEPT_NEW=1
+  echo "version $1 $TAG" >> "$NEWLOCK"; echo ">> $1 $TAG"
+}
+extract() {  # extract <arşiv.tgz> <ikili adı> <hedef dosya>: arşivde ikiliyi (alt klasör olsa da) bulur
+  local d="$tmp/x-$RANDOM"; mkdir -p "$d"; tar -xzf "$1" -C "$d"
+  local f; f="$(find "$d" -type f -name "$2" | head -1)"
+  [ -n "$f" ] || { echo "HATA: $1 içinde $2 yok" >&2; exit 1; }
+  cp "$f" "$3"
+}
+
+# --- Dufs (WebDAV + dosya yükleme; MIT/Apache-2.0) ---
+begin dufs sigoden/dufs; DF="$TAG"
+for pair in aarch64-unknown-linux-musl:arm64-v8a armv7-unknown-linux-musleabihf:armeabi-v7a; do
+  tgt="${pair%%:*}"; abi="${pair##*:}"; d="$tmp/dufs-$abi"
+  fetch "https://github.com/sigoden/dufs/releases/download/$DF/dufs-$DF-$tgt.tar.gz" "$d.tgz"
+  extract "$d.tgz" dufs "$d.bin"; put "$abi" "$d.bin" libdufs.so
+done
+echo "dufs $DF" >> app/binaries.version
+
+# --- ntfy (kendi bildirim sunucun; Apache-2.0 / GPL-2.0) ---
+begin ntfy binwiederhier/ntfy; NT="$TAG"
+for pair in arm64:arm64-v8a armv7:armeabi-v7a; do
+  arch="${pair%%:*}"; abi="${pair##*:}"; d="$tmp/ntfy-$abi"
+  fetch "https://github.com/binwiederhier/ntfy/releases/download/$NT/ntfy_${NT#v}_linux_$arch.tar.gz" "$d.tgz"
+  extract "$d.tgz" ntfy "$d.bin"; put "$abi" "$d.bin" libntfy.so
+done
+echo "ntfy $NT" >> app/binaries.version
+
+# --- Navidrome (müzik sunucusu; GPL-3.0) ---
+begin navidrome navidrome/navidrome; ND="$TAG"
+for pair in arm64:arm64-v8a armv7:armeabi-v7a; do
+  arch="${pair%%:*}"; abi="${pair##*:}"; d="$tmp/nd-$abi"
+  fetch "https://github.com/navidrome/navidrome/releases/download/$ND/navidrome_${ND#v}_linux_$arch.tar.gz" "$d.tgz"
+  extract "$d.tgz" navidrome "$d.bin"; put "$abi" "$d.bin" libnavidrome.so
+done
+echo "navidrome $ND" >> app/binaries.version
+
 echo "--- app/binaries.version ---"; cat app/binaries.version
 
 if [ "$MODE" = update ]; then
   cp "$NEWLOCK" "$LOCK"
   echo "--- YENI scripts/binaries.lock (depoya ekle) ---"; cat "$LOCK"; echo "--- /binaries.lock ---"
+else
+  grep -vxFf "$LOCK" "$NEWLOCK" > "$tmp/added" || true
+  if [ -s "$tmp/added" ]; then
+    cat "$tmp/added" >> "$LOCK"
+    echo "--- YENI servisler için binaries.lock (depoya ekle) ---"; cat "$LOCK"; echo "--- /binaries.lock ---"
+  fi
 fi
