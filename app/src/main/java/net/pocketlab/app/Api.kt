@@ -272,6 +272,8 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
                     .put("oemGuide", Compat.oemGuideUrl().toString()))
             }
 
+            path == "/api/network" -> return json(200, Network.info(ctx))
+
             path == "/api/selftest" -> return json(200, JSONObject().put("results", SelfTest.toJson(SelfTest.run(ctx))))
 
             path == "/api/report" -> {
