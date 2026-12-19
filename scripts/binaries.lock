@@ -7,3 +7,12 @@ sha caddy_2.11.9_linux_armv7.tar.gz 8c191dd2688c30dbe19793a0a3f532ede64547c5a70a
 version syncthing v2.2.0
 sha syncthing-linux-arm64-v2.2.0.tar.gz b318c3e4952685cc339587a5039a704e5f6c74fe39dd734b5623306f83ae4a36
 sha syncthing-linux-arm-v2.2.0.tar.gz 0a847131e3e4f7667c4b4850c92efd89956252173e6b10a8c214cd1fbf5a02aa
+version dufs v0.47.0
+sha dufs-v0.47.0-aarch64-unknown-linux-musl.tar.gz faf1c961ad47c5d636b14956b6279e1278453517cd5d3c274d21d522b495800a
+sha dufs-v0.47.0-armv7-unknown-linux-musleabihf.tar.gz 7d24ba05ae09d224193b949adcf807cc48b5fcdd314bce43a24b3fdea6d3c815
+version ntfy v2.38.4
+sha ntfy_2.38.4_linux_arm64.tar.gz 1e381f852f231a08e6f989dc9a6c6450017bbc092bf53da4b915a4ee68a354a7
+sha ntfy_2.38.4_linux_armv7.tar.gz e60047373dab1332971398b9419441fb83e556c50273a060950d0ac9713e41d7
+version navidrome v0.65.0
+sha navidrome_0.65.0_linux_arm64.tar.gz 3f2a9348b882eff50c8317cbcf297793700e8a98a1a0d8b31473453c3db19dbb
+sha navidrome_0.65.0_linux_armv7.tar.gz f226274d74f8cbf0d2aae6ae79329b4761ca49719d7edcb42bfd3779a933d01a
