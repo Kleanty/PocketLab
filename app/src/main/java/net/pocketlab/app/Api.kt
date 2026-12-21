@@ -12,7 +12,7 @@ import org.json.JSONObject
  * Güvenlik: ilk parola yalnızca telefonun kendisinden (loopback) belirlenebilir; auth uçları dışındaki
  * tüm API uçları oturum belirteci ister; yanlış parola denemeleri sınırlanır.
  */
-class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
+class Api(private val ctx: Context, host: String?, port: Int) : NanoHTTPD(host, port) {
 
     /** IP başına hatalı giriş zamanları: bir istemci diğerlerini kilitleyemesin. */
     private val failures = HashMap<String, ArrayDeque<Long>>()
@@ -274,7 +274,8 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
 
             path == "/api/backup/ticket" && post -> return json(200, JSONObject().put("ticket", Store.newTicket()))
 
-            path == "/api/state" -> return json(200, Stats.state(ctx).put("local", isLocal(s)).put("role", me.role))
+            path == "/api/state" -> return json(200, Stats.state(ctx).put("local", isLocal(s)).put("role", me.role).put("panelLan", Store.getBool(ctx, "panel_lan", true))
+                .put("tunnelTarget", Catalog.tunnelTarget(ctx)).put("tunnelTargets", JSONArray(Catalog.tunnelTargets)))
 
             path == "/api/compat" -> {
                 val cs = Compat.run(ctx, Host.panelUp, Host.anyRunning())
@@ -309,7 +310,31 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
                     val fb = Host.runners["filebrowser"]
                     if (fb?.wanted == true) { fb.stop(); Thread.sleep(1500); fb.start() }
                 }
+                if (b.has("panelLan")) {
+                    Store.putBool(ctx, "panel_lan", b.getBoolean("panelLan"))
+                    Host.restartPanelSoon(ctx)     // bağlantı kısa süre kesilir; panel kendini yeniden bağlar
+                }
+                if (b.has("tunnelTarget")) {
+                    val t = b.getString("tunnelTarget")
+                    if (t !in Catalog.tunnelTargets) return json(400, JSONObject().put("error", "geçersiz tünel hedefi"))
+                    Store.putStr(ctx, "tunnel_target", t)
+                    Host.runners["cloudflared"]?.let { if (it.wanted) { it.stop(); Thread.sleep(1500); it.start() } }
+                }
                 return json(200, JSONObject().put("ok", true))
+            }
+
+            path == "/api/backups/config" && !post -> return json(200, BackupSchedule.configJson(ctx))
+
+            path == "/api/backups/config" && post -> {
+                BackupSchedule.setConfig(ctx, body(s))?.let { return json(400, JSONObject().put("error", it)) }
+                return json(200, BackupSchedule.configJson(ctx))
+            }
+
+            path == "/api/backups/upload" && post -> {
+                val info = Backup.find(ctx, body(s).optString("name")) ?: return json(404, JSONObject().put("error", "yedek yok"))
+                if (!BackupSchedule.davConfigured(ctx)) return json(400, JSONObject().put("error", "uzak WebDAV hedefi ayarlı değil"))
+                return if (Backup.launch("yükle") { BackupSchedule.upload(ctx, info) }) json(200, JSONObject().put("ok", true))
+                else json(409, JSONObject().put("error", "başka bir yedek işlemi sürüyor"))
             }
 
             path == "/api/history" -> return json(200, History.toJson(s.parameters["range"]?.firstOrNull() ?: "1h"))

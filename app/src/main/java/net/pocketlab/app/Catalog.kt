@@ -85,6 +85,7 @@ object Catalog {
         // Syncthing v2'de --no-restart/--no-upgrade bayrakları yok; ayarlar ortam değişkenleriyle verilir (bkz. env).
         "syncthing" -> listOf("serve")
         "dufs" -> listOf("-b", "0.0.0.0", "-p", d.port.toString(), "-A", "-a", "admin:${credentials(ctx, "dufs")!!.second}@/:rw", fileRoot(ctx).absolutePath)
+        "cloudflared" -> listOf("tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:${d.port}", "--url", "http://127.0.0.1:${tunnelPort()}")
         "ntfy" -> listOf("serve", "--config", File(dataDir(ctx, d), "server.yml").absolutePath)
         else -> emptyList()
     }
@@ -135,6 +136,13 @@ object Catalog {
     }
 
     /** Servis parolaları panel parolasından bağımsızdır: her servis kendi rastgele parolasını alır. */
+    /** Tünelin açacağı servisler: yalnızca kendi kimlik doğrulaması olanlar (ya da herkese açık site olan Caddy). */
+    val tunnelTargets = listOf("caddy", "filebrowser", "dufs", "navidrome")
+
+    fun tunnelTarget(ctx: Context): String = Store.getStr(ctx, "tunnel_target", "caddy").takeIf { it in tunnelTargets } ?: "caddy"
+
+    private fun tunnelPort(): Int = byId(tunnelTarget(Host.appContext()))?.port ?: 8081
+
     /** Parolası olan servisler: her biri kendi rastgele parolasını kullanır (panel parolasından bağımsız). */
     private val credServices = setOf("filebrowser", "dufs", "ntfy", "navidrome")
 

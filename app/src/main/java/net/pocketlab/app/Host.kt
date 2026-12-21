@@ -197,21 +197,19 @@ object Host {
     @Volatile var startedAt = 0L
     @Volatile var panelUp = false
     private var api: Api? = null
+    private var appCtx: Context? = null
+    fun appContext(): Context = appCtx ?: throw IllegalStateException("Host başlatılmadı")
     private var sampler: Thread? = null
 
     @Synchronized fun init(ctx: Context) {
         if (api != null) return
         val app = ctx.applicationContext
+        appCtx = app
         Catalog.load(app)
         Catalog.all.forEach { runners[it.id] = Runner(app, it) }
         startedAt = System.currentTimeMillis()
-        try {
-            api = Api(app, PANEL_PORT).also { it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
-            panelUp = true
-            events.add("panel sunucusu :$PANEL_PORT")
-        } catch (e: Exception) {
-            events.add("panel sunucusu başlatılamadı: ${e.message}")
-        }
+        startPanel(app)
+        NetWatch.start(app)
         if (Store.isSetup(app)) startEnabled(app)
         Alerts.start(app)
         Updates.start(app)
@@ -221,7 +219,30 @@ object Host {
                 try { Thread.sleep(3000) } catch (_: InterruptedException) { break }
                 runners.values.forEach { it.sample() }
                 if (n++ % 5 == 0) try { History.sample(app) } catch (_: Exception) {}   // 15 sn'de bir
+                if (n % 20 == 0) try { BackupSchedule.tick(app) } catch (_: Exception) {}   // dakikada bir
             }
+        }.also { it.isDaemon = true; it.start() }
+    }
+
+    /** Panel sunucusunu başlatır. "Yalnızca bu telefon" açıksa sadece 127.0.0.1'e bağlanır (LAN'dan hiç görünmez). */
+    @Synchronized fun startPanel(ctx: Context) {
+        val lan = Store.getBool(ctx, "panel_lan", true)
+        try {
+            api = Api(ctx, if (lan) null else "127.0.0.1", PANEL_PORT).also { it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
+            panelUp = true
+            events.add("panel sunucusu :$PANEL_PORT (" + (if (lan) "LAN dahil" else "yalnızca bu telefon") + ")")
+        } catch (e: Exception) {
+            panelUp = false
+            events.add("panel sunucusu başlatılamadı: ${e.message}")
+        }
+    }
+
+    /** Ayar değişince paneli yeniden başlatır; çağıran istek bittikten sonra çalışsın diye ayrı iş parçacığında. */
+    fun restartPanelSoon(ctx: Context) {
+        Thread {
+            try { Thread.sleep(600) } catch (_: InterruptedException) {}
+            synchronized(this) { try { api?.stop() } catch (_: Exception) {}; api = null; panelUp = false }
+            startPanel(ctx)
         }.also { it.isDaemon = true; it.start() }
     }
 
@@ -234,6 +255,7 @@ object Host {
 
     @Synchronized fun shutdown() {
         Alerts.stop()
+        NetWatch.stop()
         Updates.stop()
         runners.values.forEach { it.stop() }
         try { api?.stop() } catch (_: Exception) {}

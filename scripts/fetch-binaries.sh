@@ -134,6 +134,15 @@ for pair in arm64:arm64-v8a armv7:armeabi-v7a; do
 done
 echo "navidrome $ND" >> app/binaries.version
 
+# --- cloudflared (Cloudflare Tunnel; Apache-2.0): ham ikili, arşiv yok ---
+begin cloudflared cloudflare/cloudflared; CF="$TAG"
+for pair in arm64:arm64-v8a arm:armeabi-v7a; do
+  arch="${pair%%:*}"; abi="${pair##*:}"; d="$tmp/cf-$abi"
+  fetch "https://github.com/cloudflare/cloudflared/releases/download/$CF/cloudflared-linux-$arch" "$d.bin"
+  put "$abi" "$d.bin" libcloudflared.so
+done
+echo "cloudflared $CF" >> app/binaries.version
+
 echo "--- app/binaries.version ---"; cat app/binaries.version
 
 if [ "$MODE" = update ]; then

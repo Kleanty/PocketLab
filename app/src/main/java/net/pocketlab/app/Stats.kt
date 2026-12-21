@@ -52,6 +52,7 @@ object Stats {
                 .put("recommendedRamMb", d.recommendedRamMb).put("diskMb", d.diskMb)
                 .put("dependencies", JSONArray(d.dependencies)).put("conflicts", JSONArray(d.conflicts))
                 .put("creds", Catalog.hasCredentials(d.id))
+                .put("publicUrl", if (d.id == "cloudflared") (r.log.snapshot().asReversed().firstNotNullOfOrNull { Regex("https://[a-z0-9-]+\\.trycloudflare\\.com").find(it)?.value } ?: JSONObject.NULL) else JSONObject.NULL)
                 .put("experimental", d.experimental).put("lan", d.lan)
                 .put("available", Catalog.bin(ctx, d).exists())
                 .put("enabled", Store.enabled(ctx, d.id))
