@@ -16,3 +16,6 @@ sha ntfy_2.38.4_linux_armv7.tar.gz e60047373dab1332971398b9419441fb83e556c50273a
 version navidrome v0.65.0
 sha navidrome_0.65.0_linux_arm64.tar.gz 3f2a9348b882eff50c8317cbcf297793700e8a98a1a0d8b31473453c3db19dbb
 sha navidrome_0.65.0_linux_armv7.tar.gz f226274d74f8cbf0d2aae6ae79329b4761ca49719d7edcb42bfd3779a933d01a
+version cloudflared 2026.12.2
+sha cloudflared-linux-arm64 4dcab96c353485a9b7f3919c2762f2875560553469460c821a696b6f16e2d947
+sha cloudflared-linux-arm e175a36a85d351d0eb2078bd1f7b7b1ce65330644ab85ce30849244f4eb60010
