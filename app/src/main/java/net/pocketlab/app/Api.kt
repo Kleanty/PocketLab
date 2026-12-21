@@ -12,7 +12,9 @@ import org.json.JSONObject
  * Güvenlik: ilk parola yalnızca telefonun kendisinden (loopback) belirlenebilir; auth uçları dışındaki
  * tüm API uçları oturum belirteci ister; yanlış parola denemeleri sınırlanır.
  */
-class Api(private val ctx: Context, host: String?, port: Int) : NanoHTTPD(host, port) {
+class Api(private val ctx: Context, host: String?, port: Int, secure: Boolean = false) : NanoHTTPD(host, port) {
+
+    init { if (secure) makeSecure(Tls.factory(), null) }
 
     /** IP başına hatalı giriş zamanları: bir istemci diğerlerini kilitleyemesin. */
     private val failures = HashMap<String, ArrayDeque<Long>>()
@@ -275,6 +277,7 @@ class Api(private val ctx: Context, host: String?, port: Int) : NanoHTTPD(host, 
             path == "/api/backup/ticket" && post -> return json(200, JSONObject().put("ticket", Store.newTicket()))
 
             path == "/api/state" -> return json(200, Stats.state(ctx).put("local", isLocal(s)).put("role", me.role).put("panelLan", Store.getBool(ctx, "panel_lan", true))
+                .put("httpsPanel", Store.getBool(ctx, "panel_https", false)).put("httpsUp", Host.tlsUp).put("httpsPort", Host.TLS_PORT)
                 .put("tunnelTarget", Catalog.tunnelTarget(ctx)).put("tunnelTargets", JSONArray(Catalog.tunnelTargets)))
 
             path == "/api/compat" -> {
@@ -286,6 +289,9 @@ class Api(private val ctx: Context, host: String?, port: Int) : NanoHTTPD(host, 
                     .put("checks", arr)
                     .put("oemGuide", Compat.oemGuideUrl().toString()))
             }
+
+            path == "/api/tls" -> return json(200, JSONObject().put("enabled", Store.getBool(ctx, "panel_https", false))
+                .put("up", Host.tlsUp).put("port", Host.TLS_PORT).put("fingerprint", if (Host.tlsUp) Tls.fingerprint() else JSONObject.NULL))
 
             path == "/api/network" -> return json(200, Network.info(ctx))
 
@@ -313,6 +319,10 @@ class Api(private val ctx: Context, host: String?, port: Int) : NanoHTTPD(host, 
                 if (b.has("panelLan")) {
                     Store.putBool(ctx, "panel_lan", b.getBoolean("panelLan"))
                     Host.restartPanelSoon(ctx)     // bağlantı kısa süre kesilir; panel kendini yeniden bağlar
+                }
+                if (b.has("httpsPanel")) {
+                    Store.putBool(ctx, "panel_https", b.getBoolean("httpsPanel"))
+                    Host.restartPanelSoon(ctx)
                 }
                 if (b.has("tunnelTarget")) {
                     val t = b.getString("tunnelTarget")

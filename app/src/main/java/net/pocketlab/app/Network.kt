@@ -45,6 +45,7 @@ object Network {
     private fun ports(): JSONArray {
         val a = JSONArray()
         a.put(JSONObject().put("port", Host.PANEL_PORT).put("name", "PocketLab paneli").put("state", if (Host.panelUp) "listening" else "down").put("lan", true))
+        if (Host.tlsUp) a.put(JSONObject().put("port", Host.TLS_PORT).put("name", "PocketLab paneli (HTTPS)").put("state", "listening").put("lan", true))
         Catalog.all.forEach { d ->
             val r = Host.runners[d.id]
             val state = when {

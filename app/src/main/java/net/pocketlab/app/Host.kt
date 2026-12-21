@@ -192,6 +192,9 @@ class Runner(private val ctx: Context, val def: ServiceDef) {
 /** Uygulama genelinde tek örnek: servis gözetmenleri + panel sunucusu. */
 object Host {
     const val PANEL_PORT = 8765
+    const val TLS_PORT = 8766
+    @Volatile var tlsUp = false
+    private var apiTls: Api? = null
     val runners = LinkedHashMap<String, Runner>()
     val events = LogBuffer()
     @Volatile var startedAt = 0L
@@ -235,13 +238,26 @@ object Host {
             panelUp = false
             events.add("panel sunucusu başlatılamadı: ${e.message}")
         }
+        if (Store.getBool(ctx, "panel_https", false)) {
+            try {
+                apiTls = Api(ctx, if (lan) null else "127.0.0.1", TLS_PORT, true).also { it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
+                tlsUp = true
+                events.add("HTTPS panel :$TLS_PORT (kendinden imzalı sertifika; parmak izi Ayarlar'da)")
+            } catch (e: Throwable) {
+                tlsUp = false
+                events.add("HTTPS panel başlatılamadı: ${e.message}")
+            }
+        }
     }
 
     /** Ayar değişince paneli yeniden başlatır; çağıran istek bittikten sonra çalışsın diye ayrı iş parçacığında. */
     fun restartPanelSoon(ctx: Context) {
         Thread {
             try { Thread.sleep(600) } catch (_: InterruptedException) {}
-            synchronized(this) { try { api?.stop() } catch (_: Exception) {}; api = null; panelUp = false }
+            synchronized(this) {
+                try { api?.stop() } catch (_: Exception) {}; api = null; panelUp = false
+                try { apiTls?.stop() } catch (_: Exception) {}; apiTls = null; tlsUp = false
+            }
             startPanel(ctx)
         }.also { it.isDaemon = true; it.start() }
     }
@@ -259,8 +275,9 @@ object Host {
         Updates.stop()
         runners.values.forEach { it.stop() }
         try { api?.stop() } catch (_: Exception) {}
-        api = null
-        panelUp = false
+        try { apiTls?.stop() } catch (_: Exception) {}
+        api = null; apiTls = null
+        panelUp = false; tlsUp = false
         sampler?.interrupt()
         sampler = null
         runners.clear()
