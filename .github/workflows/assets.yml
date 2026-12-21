@@ -1,0 +1,16 @@
+name: assets-discovery
+# Geçici: katalog adayı projelerin linux arm release dosya adlarını günlüğe yazar (çalıştıktan sonra silinecek).
+on:
+  push:
+    paths: [".github/workflows/assets.yml"]
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for r in cloudflare/cloudflared; do
+            echo "== $r $(gh api repos/$r/releases/latest --jq .tag_name)"
+            gh api repos/$r/releases/latest --jq '.assets[].name' | grep -iE 'linux' | grep -iE 'arm' | head -20
+          done
