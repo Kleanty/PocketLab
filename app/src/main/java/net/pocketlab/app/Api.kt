@@ -156,7 +156,17 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
         return try { JSONObject(raw) } catch (_: Exception) { JSONObject() }
     }
 
-    private fun authed(s: IHTTPSession) = Store.validToken(s.headers["x-token"])
+    private fun sess(s: IHTTPSession) = Store.session(s.headers["x-token"])
+    private fun authed(s: IHTTPSession) = sess(s) != null
+
+    private fun label(s: IHTTPSession): String =
+        if (isLocal(s)) "Bu telefon (uygulama)" else (s.headers["user-agent"] ?: "bilinmeyen tarayıcı")
+
+    /** Normal kullanıcı: izleme ve servis aç/kapat; terminal, yedek, ayar, parola, oturum yönetimi ve servis parolaları yok. */
+    private fun userAllowed(path: String, post: Boolean): Boolean =
+        path in setOf("/api/state", "/api/history", "/api/network", "/api/events", "/api/compat") ||
+            (path == "/api/alerts" && !post) ||
+            (path.startsWith("/api/service/") && !path.contains("credentials"))
 
     private fun tooManyFailures(ip: String): Boolean = synchronized(failures) {
         val now = System.currentTimeMillis()
@@ -180,6 +190,8 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
             "/api/auth/status" -> return json(200, JSONObject()
                 .put("setup", Store.isSetup(ctx))
                 .put("authed", authed(s))
+                .put("role", sess(s)?.role ?: JSONObject.NULL)
+                .put("userEnabled", Store.userEnabled(ctx))
                 .put("local", isLocal(s))
                 .put("minPassword", Store.MIN_PASSWORD))
             "/api/auth/setup" -> {
@@ -189,14 +201,15 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
                 val pw = body(s).optString("password")
                 if (pw.length < Store.MIN_PASSWORD) return json(400, JSONObject().put("error", "parola en az ${Store.MIN_PASSWORD} karakter olmalı"))
                 Store.setPassword(ctx, pw)
-                return json(200, JSONObject().put("token", Store.newToken()))
+                return json(200, JSONObject().put("token", Store.newSession("admin", label(s), s.remoteIpAddress ?: "?")).put("role", "admin"))
             }
             "/api/auth/login" -> {
                 if (!post) return json(400, JSONObject().put("error", "POST gerekli"))
                 if (tooManyFailures(s.remoteIpAddress ?: "?")) return json(403, JSONObject().put("error", "çok fazla hatalı deneme, 1 dakika bekle"))
                 val pw = body(s).optString("password")
-                return if (Store.isSetup(ctx) && Store.verify(ctx, pw)) {
-                    json(200, JSONObject().put("token", Store.newToken()))
+                val role = if (Store.isSetup(ctx)) Store.verifyRole(ctx, pw) else null
+                return if (role != null) {
+                    json(200, JSONObject().put("token", Store.newSession(role, label(s), s.remoteIpAddress ?: "?")).put("role", role))
                 } else {
                     recordFailure(s.remoteIpAddress ?: "?")
                     json(401, JSONObject().put("error", "parola yanlış"))
@@ -218,7 +231,8 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
                 .also { it.addHeader("Content-Disposition", "attachment; filename=\"${info.name}\"") }
         }
 
-        if (!authed(s)) return json(401, JSONObject().put("error", "oturum gerekli"))
+        val me = sess(s) ?: return json(401, JSONObject().put("error", "oturum gerekli"))
+        if (me.role != "admin" && !userAllowed(path, post)) return json(403, JSONObject().put("error", "bu işlem için yönetici yetkisi gerekli"))
 
         when {
             path == "/api/alerts" && !post -> return json(200, JSONObject()
@@ -260,7 +274,7 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
 
             path == "/api/backup/ticket" && post -> return json(200, JSONObject().put("ticket", Store.newTicket()))
 
-            path == "/api/state" -> return json(200, Stats.state(ctx).put("local", isLocal(s)))
+            path == "/api/state" -> return json(200, Stats.state(ctx).put("local", isLocal(s)).put("role", me.role))
 
             path == "/api/compat" -> {
                 val cs = Compat.run(ctx, Host.panelUp, Host.anyRunning())
@@ -305,9 +319,36 @@ class Api(private val ctx: Context, port: Int) : NanoHTTPD(port) {
             path == "/api/auth/password" && post -> {
                 val pw = body(s).optString("password")
                 if (pw.length < Store.MIN_PASSWORD) return json(400, JSONObject().put("error", "parola en az ${Store.MIN_PASSWORD} karakter olmalı"))
+                if (Store.userEnabled(ctx) && Store.verifyRole(ctx, pw) == "user") return json(400, JSONObject().put("error", "yönetici parolası kullanıcı parolasından farklı olmalı"))
                 Store.setPassword(ctx, pw)
-                return json(200, JSONObject().put("token", Store.newToken()))
+                return json(200, JSONObject().put("token", Store.newSession("admin", label(s), s.remoteIpAddress ?: "?")).put("role", "admin"))
             }
+
+            // Normal kullanıcı parolası: boş gönderilirse normal kullanıcı hesabı kapatılır (tüm oturumları düşer).
+            path == "/api/auth/user-password" && post -> {
+                val pw = body(s).optString("password")
+                if (pw.isEmpty()) { Store.clearUserPassword(ctx); return json(200, JSONObject().put("userEnabled", false)) }
+                if (pw.length < Store.MIN_PASSWORD) return json(400, JSONObject().put("error", "parola en az ${Store.MIN_PASSWORD} karakter olmalı"))
+                if (Store.verify(ctx, pw)) return json(400, JSONObject().put("error", "kullanıcı parolası yönetici parolasından farklı olmalı"))
+                Store.setUserPassword(ctx, pw)
+                return json(200, JSONObject().put("userEnabled", true))
+            }
+
+            path == "/api/sessions" && !post -> {
+                val arr = JSONArray()
+                Store.listSessions().forEach {
+                    arr.put(JSONObject().put("id", it.id).put("role", it.role).put("label", it.label).put("ip", it.ip)
+                        .put("created", it.created).put("lastSeen", it.lastSeen).put("expires", it.expires)
+                        .put("current", it.token == s.headers["x-token"]))
+                }
+                return json(200, JSONObject().put("sessions", arr))
+            }
+
+            path == "/api/sessions/revoke" && post ->
+                return if (Store.revoke(body(s).optString("id"))) json(200, JSONObject().put("ok", true)) else json(404, JSONObject().put("error", "oturum yok"))
+
+            path == "/api/sessions/revoke-others" && post ->
+                return json(200, JSONObject().put("revoked", Store.revokeOthers(s.headers["x-token"])))
 
             path.startsWith("/api/service/") -> {
                 val parts = path.removePrefix("/api/service/").split('/')

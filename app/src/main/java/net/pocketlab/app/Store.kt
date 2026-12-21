@@ -15,7 +15,11 @@ object Store {
     private const val ITERATIONS = 100_000
     private const val TOKEN_TTL_MS = 7L * 24 * 3600 * 1000
 
-    private val tokens = ConcurrentHashMap<String, Long>()
+    /** Açık oturum: herkese açık kısa kimlik (id) ile gizli belirteç (token) ayrıdır; listede yalnızca id görünür. */
+    class Session(val id: String, val token: String, val role: String, val label: String, val ip: String,
+                  val created: Long, @Volatile var lastSeen: Long, val expires: Long)
+
+    private val sessions = ConcurrentHashMap<String, Session>()   // token -> oturum
     private val rng = SecureRandom()
 
     /** Her süreç başlangıcında yenilenen anahtar; yalnızca uygulamanın kendi WebView köprüsü bunu verir. */
@@ -35,7 +39,37 @@ object Store {
             .putString("pw_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
             .putString("pw_hash", Base64.encodeToString(hash(pw, salt), Base64.NO_WRAP))
             .apply()
-        tokens.clear() // parola değişince eski oturumlar geçersiz
+        sessions.clear() // yönetici parolası değişince tüm oturumlar geçersiz
+    }
+
+    // ----- Normal kullanıcı (salt okunur + servis aç/kapat) parolası; isteğe bağlı -----
+    fun userEnabled(ctx: Context) = p(ctx).contains("upw_hash")
+
+    fun setUserPassword(ctx: Context, pw: String) {
+        val salt = ByteArray(16).also { rng.nextBytes(it) }
+        p(ctx).edit()
+            .putString("upw_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+            .putString("upw_hash", Base64.encodeToString(hash(pw, salt), Base64.NO_WRAP))
+            .apply()
+        sessions.values.filter { it.role == "user" }.forEach { sessions.remove(it.token) }
+    }
+
+    fun clearUserPassword(ctx: Context) {
+        p(ctx).edit().remove("upw_salt").remove("upw_hash").apply()
+        sessions.values.filter { it.role == "user" }.forEach { sessions.remove(it.token) }
+    }
+
+    private fun verifyUser(ctx: Context, pw: String): Boolean {
+        val s = p(ctx).getString("upw_salt", null) ?: return false
+        val h = p(ctx).getString("upw_hash", null) ?: return false
+        return MessageDigest.isEqual(hash(pw, Base64.decode(s, Base64.NO_WRAP)), Base64.decode(h, Base64.NO_WRAP))
+    }
+
+    /** Parolaya karşılık gelen rol: "admin", "user" ya da null (yanlış). İki parola da denenir ki süre farkı rolü sızdırmasın. */
+    fun verifyRole(ctx: Context, pw: String): String? {
+        val a = verify(ctx, pw)
+        val u = userEnabled(ctx) && verifyUser(ctx, pw)
+        return if (a) "admin" else if (u) "user" else null
     }
 
     fun verify(ctx: Context, pw: String): Boolean {
@@ -51,18 +85,41 @@ object Store {
         return (1..len).map { a[rng.nextInt(a.length)] }.joinToString("")
     }
 
-    fun newToken(): String {
-        val b = ByteArray(32).also { rng.nextBytes(it) }
-        val t = b.joinToString("") { "%02x".format(it) }
-        tokens[t] = System.currentTimeMillis() + TOKEN_TTL_MS
+    private fun hex(n: Int) = ByteArray(n).also { rng.nextBytes(it) }.joinToString("") { "%02x".format(it) }
+
+    /** Yeni oturum açar; gizli belirteci döndürür. */
+    fun newSession(role: String, label: String, ip: String): String {
+        val now = System.currentTimeMillis()
+        val t = hex(32)
+        sessions[t] = Session(hex(4), t, role, label.take(60), ip, now, now, now + TOKEN_TTL_MS)
         return t
     }
 
-    fun validToken(t: String?): Boolean {
-        if (t == null) return false
-        val exp = tokens[t] ?: return false
-        if (exp < System.currentTimeMillis()) { tokens.remove(t); return false }
-        return true
+    /** Geçerli oturumu döndürür (süresi dolmuşsa siler); son görülme zamanını günceller. */
+    fun session(t: String?): Session? {
+        if (t == null) return null
+        val s = sessions[t] ?: return null
+        val now = System.currentTimeMillis()
+        if (s.expires < now) { sessions.remove(t); return null }
+        s.lastSeen = now
+        return s
+    }
+
+    fun listSessions(): List<Session> {
+        val now = System.currentTimeMillis()
+        sessions.values.filter { it.expires < now }.forEach { sessions.remove(it.token) }
+        return sessions.values.sortedByDescending { it.lastSeen }
+    }
+
+    fun revoke(id: String): Boolean {
+        val s = sessions.values.firstOrNull { it.id == id } ?: return false
+        return sessions.remove(s.token) != null
+    }
+
+    fun revokeOthers(keepToken: String?): Int {
+        val others = sessions.values.filter { it.token != keepToken }
+        others.forEach { sessions.remove(it.token) }
+        return others.size
     }
 
     fun autostart(ctx: Context) = p(ctx).getBoolean("autostart", true)
