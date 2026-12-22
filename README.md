@@ -2,28 +2,31 @@
 
 **Eski Android telefonunu ev sunucusuna çevir. / Turn an old Android phone into a home server.**
 
-Tek APK, kök (root) yok, terminal bilgisi gerekmez. Kur, parolanı belirle, kurulum sihirbazını izle.
-One APK, no root, no terminal. Install, set a password, follow the wizard.
+Tek APK, kök (root) yok, terminal bilgisi gerekmez. Sunucu telefonun kendisidir; bilgisayar gerekmez.
+One APK, no root, no terminal. The phone itself is the server; no PC needed.
 
-> ⚠️ **Durum / Status: ön sürüm (0.1.x).** Derleme ve APK içeriği CI'da otomatik doğrulanıyor, ancak servislerin
+> ⚠️ **Durum / Status: ön sürüm (0.2.x).** Derleme ve APK içeriği CI'da otomatik doğrulanıyor, ancak servislerin
 > gerçek telefonlarda ne kadar ayakta kaldığı henüz topluluk testlerine bağlı. Telefonunda denersen
-> [Cihaz raporu](../../issues/new?template=device-report.yml) paylaş.
+> [Cihaz raporu](../../issues/new?template=device-report.yml) paylaş (Ayarlar → Uyumluluk → Cihaz öz testi → GitHub'da paylaş).
 > Builds are verified in CI; real-device stability still depends on community testing. Please share a device report.
 
 ## Özellikler / Features
 
-- **Panel**: yana kaydırmalı sayfalar — cihaz durumu (RAM, depolama, pil, sıcaklık, ağ), servisler (aç/kapat, CPU/RAM, günlük), diğer telefonlar, ayarlar.
-- **Servisler**: File Browser (dosyalar), Caddy (web sitesi), Syncthing (eşitleme, *deneysel*). Her biri tek dokunuşla açılır.
-- **Sıfır uğraş kurulum**: ilk açılışta parola + sihirbaz (pil muafiyeti, bildirim izni, üretici ayarları, otomatik başlatma).
-- **Uyarılar**: aşırı ısınınca servisleri otomatik durdurur, soğuyunca geri başlatır; düşük pil ve çöken servis uyarısı; isteğe bağlı [ntfy](https://ntfy.sh) bildirimi.
-- **Yedek**: `share` klasörünü ZIP olarak indir.
-- **Terminal**: panelde komut çalıştır (tek seferlik). Güvenlik için yalnızca telefondaki uygulamadan; ağdan erişilemez.
-- **Grafikler**: son bir saatin RAM, sıcaklık ve servis CPU geçmişi.
-- **Dosya erişimi**: File Browser'ı telefonun tüm deposuna (fotoğraflar, indirilenler) açabilirsin (Android 11+, «tüm dosyalara erişim» izni).
-- **Güncelleme bildirimi**: yeni sürüm çıkınca panelde görünür (kapatılabilir).
+- **Panel**: 5 sekme: Ana (RAM, depolama, pil, sıcaklık, adres, grafik), Servisler, Telefonlar, Terminal, Ayarlar. Açık/koyu tema, TR/EN.
+- **Servisler**: File Browser, Caddy, Dufs (WebDAV), Syncthing, ntfy, Navidrome, Cloudflare Tunnel. Gerçek sağlık kontrolü (başlıyor / çalışıyor / hata), port çakışması ve bağımlılık denetimi, RAM/disk ihtiyacı bilgisi.
+- **Servis parolaları**: Her servise rastgele, panelden bağımsız parola; anahtar düğmesinden görülür.
+- **Uzaktan erişim**: hesap gerektirmeyen Cloudflare hızlı tüneli; hangi servisin açılacağını sen seçersin. *(deneysel)*
+- **Oturumlar ve roller**: açık oturumları listele, tek tek kapat; isteğe bağlı salt izleme yapan "normal kullanıcı".
+- **Yedekler**: doğrulanabilir (SHA-256) `.plbk` yedekleri, parola ile AES-256 şifreleme, zamanlama ve saklama sayısı, uzak WebDAV hedefine yükleme, geri yükleme (mevcut veri `restore-undo/` içine taşınır, silinmez).
+- **Geçmiş**: RAM, sıcaklık, CPU grafikleri 1 saat / 24 saat / 7 gün / 30 gün (telefonda kalıcı).
+- **Ağ**: bağlantı türü, ağ geçidi, DNS, IP'ler, dinlenen portlar ve çakışmalar; ağ değişimleri olay günlüğüne yazılır.
+- **HTTPS paneli** *(deneysel)*: kendinden imzalı sertifika, parmak izi Ayarlar'da gösterilir.
+- **Yalnızca bu telefon** modu: panel ağdan hiç görünmez.
+- **Cihaz öz testi**: her servis ikilisi gerçekten çalıştırılıp sürümü okunur; rapora eklenir.
+- **Sıfır uğraş kurulum**: parola + sihirbaz (pil muafiyeti, bildirim izni, otomatik başlatma).
+- **Uyarılar**: aşırı ısınınca servisleri durdurur, soğuyunca başlatır; düşük pil ve çöken servis uyarısı; isteğe bağlı [ntfy](https://ntfy.sh) bildirimi.
 - **Çoklu telefon**: aynı ağdaki diğer PocketLab telefonlarını tek panelden izle.
-- **Uyumluluk testi** ve raporu (IP/seri no içermez).
-- TR / EN arayüz.
+- **Terminal**: tek seferlik komut. Yalnızca telefondaki uygulamadan; ağdan erişilemez.
 
 ## Kurulum / Install
 
@@ -37,21 +40,37 @@ Android 14+ cihazlarda, Geliştirici seçeneklerinde **"Disable child process re
 
 ## Güvenlik / Security
 
-- İlk parola **yalnızca telefonun kendisinden** belirlenebilir; ağdaki başkası kurulumu ele geçiremez.
-- Parola PBKDF2-SHA256 ile özetlenir; düz metin saklanmaz. Yanlış deneme sınırı vardır (dakikada 5).
-- Kendi kimlik doğrulaması olmayan servisler (Syncthing arayüzü) yalnızca telefondan erişilebilir.
-- Telemetri yok. Router'da port açma; dışarıdan erişim için Tailscale gibi bir VPN kullan.
-- File Browser kullanıcısı: `admin`, parolası panel parolanla aynıdır.
+- İlk parola ve terminal **yalnızca telefondaki uygulamadan** kullanılabilir (loopback + kuruluma özel anahtar); ağdaki başkası ele geçiremez.
+- Parola PBKDF2-SHA256 ile özetlenir. Yanlış deneme sınırı IP başına dakikada 5.
+- Servis parolaları panel parolasından bağımsızdır, rastgele üretilir.
+- LAN üzerindeki panel varsayılan olarak düz HTTP'dir; güvenmediğin ağda "Yalnızca bu telefon" modunu aç veya HTTPS'i etkinleştir (kendinden imzalı, tarayıcı uyarı gösterir; parmak izini doğrula).
+- Yedekler şifrelenebilir (AES-256-CTR + HMAC-SHA256, PBKDF2 100k). Parolayı kaybedersen yedek açılamaz.
+- İkililer `scripts/binaries.lock` ile sürüm ve SHA-256 olarak sabitlenir; CI doğrular.
+- Telemetri yok. Router'da port açma; dışarıdan erişim için Cloudflare Tunnel veya bir VPN kullan.
+- Güvenlik açığı bulursan herkese açık issue yerine GitHub'daki "Report a vulnerability" bağlantısını kullan.
 
 ## Bilinen sınırlar / Known limits
 
 - Docker, sanal makine, Home Assistant OS gibi ağır servisler root'suz Android'de çalışmaz.
-- 1024 altı portlar (53, 80, 445) kullanılamaz.
+- 1024 altı portlar (53, 80, 445) kullanılamaz; bu yüzden DNS tabanlı servisler (AdGuard Home gibi) desteklenmez.
 - Android üreticileri arka plan servislerini farklı ağırlıkta öldürür; sihirbaz ve [dontkillmyapp.com](https://dontkillmyapp.com) rehberi bu yüzden var.
-- Syncthing'in DNS gerektiren özellikleri Android'de sınırlı olabilir.
+- Syncthing, ntfy, Navidrome ve Cloudflare Tunnel **deneysel**: Android DNS davranışı ve ilk çalıştırma ayarları gerçek cihazlarda henüz yeterince sınanmadı.
+- Linux ortamı (proot) henüz yok.
 - Android 8 ve altı, x86 cihazlar desteklenmez.
-- Terminal etkileşimsizdir (`top`, `vi` gibi tam ekran programlar çalışmaz); SSH ve Tailscale henüz yok.
-- Telefon deposunu paylaşmak (Android 11+) bu proje Play Store dışı dağıtıldığı için mümkün; Play Store sürümü olmayacak.
+- Terminal etkileşimsizdir (`top`, `vi` çalışmaz).
+- Play Store sürümü olmayacak (tüm dosyalara erişim izni vb. nedeniyle).
+
+## Servis eklemek / Adding a service
+
+Servisler `app/src/main/assets/services.json` içinde bildirilir (id, ad, açıklama, port, lisans, RAM/disk, bağımlılık, çakışma, `versionArgs`).
+
+1. `scripts/fetch-binaries.sh` içine indirme ve çıkarma adımını ekle (arm64 ve armv7 için `lib<ad>.so` üretmeli, statik ve Android'de çalışır olmalı).
+2. İlk indirmeden sonra CI günlüğünde basılan satırları `scripts/binaries.lock` dosyasına ekle (sürüm + SHA-256).
+3. Gerekirse `Catalog.kt` içinde `args()`, `env()`, `prepare()` düzenle.
+4. `THIRD-PARTY-NOTICES.md` dosyasına lisansı yaz.
+5. Cihazda **öz test** ve gerçek çalıştırma sonucunu PR açıklamasına ekle. Test edilmemiş servisi `"experimental": true` işaretle.
+
+Kural: çalışmayan bir şeyi çalışıyormuş gibi gösterme.
 
 ## Geliştirme / Build
 
@@ -60,8 +79,8 @@ bash scripts/fetch-binaries.sh      # servis ikililerini indirir (jniLibs içine
 gradle :app:assembleDebug           # JDK 17 + Android SDK gerekir
 ```
 
-GitHub Actions: `build` her push'ta, `release` `v*` etiketinde çalışır.
+GitHub Actions: `build` her push'ta; `release` elle çalıştırılır (Actions → release → Run workflow, `tag` gir, örn. `v0.2.0`).
 Kararlı güncellemeler için repo secret'ları: `KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`
-(yoksa release workflow'u debug imzalı ön sürüm üretir).
+(yoksa release workflow'u debug imzalı ön sürüm üretir; imzalı sürümlerle aynı uygulama olarak güncellenemez).
 
 Lisans: MIT. Gömülü servislerin lisansları için `THIRD-PARTY-NOTICES.md`.
