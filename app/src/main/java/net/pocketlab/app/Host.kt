@@ -23,6 +23,8 @@ class LogBuffer(private val cap: Int = 300) {
     @Synchronized fun snapshot(): List<String> = lines.toList()
 }
 
+private const val MAX_QUICK_FAILS = 8
+
 /** Bir servisin süreç gözetmeni: başlatır, ölürse üstel bekleme ile yeniden başlatır, kaynak kullanımını ölçer. */
 class Runner(private val ctx: Context, val def: ServiceDef) {
     val log = LogBuffer()
@@ -35,9 +37,12 @@ class Runner(private val ctx: Context, val def: ServiceDef) {
     @Volatile var cpuPct = 0.0; private set
     /** Gerçek sağlık: süreç yaşıyor VE servis kendi portunda bağlantı kabul ediyor (sabit süre beklenmez). */
     @Volatile var healthy = false; private set
+    /** Art arda hızlı çöküşler eşiği aştı: gözetmen vazgeçti (sonsuz yeniden başlatma döngüsü yok). */
+    @Volatile var gaveUp = false; private set
 
     /** stopped | starting | running | failed */
     val state: String get() = when {
+        gaveUp -> "failed"
         !running && wanted && lastExit.isNotEmpty() && starts > 0 -> "failed"
         !running -> "stopped"
         healthy -> "running"
@@ -54,6 +59,7 @@ class Runner(private val ctx: Context, val def: ServiceDef) {
     @Synchronized fun start() {
         if (wanted) return
         wanted = true
+        gaveUp = false
         thread = Thread({ loop() }, "svc-${def.id}").also { it.isDaemon = true; it.start() }
     }
 
@@ -71,6 +77,7 @@ class Runner(private val ctx: Context, val def: ServiceDef) {
 
     private fun loop() {
         var backoff = 2_000L
+        var quickFails = 0
         while (wanted) {
             val t0 = System.currentTimeMillis()
             try {
@@ -82,7 +89,15 @@ class Runner(private val ctx: Context, val def: ServiceDef) {
                 lastExit = "hata: ${e.javaClass.simpleName}"
             }
             if (!wanted) break
-            backoff = if (System.currentTimeMillis() - t0 < 15_000) minOf(backoff * 2, 60_000L) else 2_000L
+            val quick = System.currentTimeMillis() - t0 < 15_000
+            quickFails = if (quick) quickFails + 1 else 0
+            if (quickFails >= MAX_QUICK_FAILS) {
+                log.add("HATA: $quickFails ardışık hızlı çöküş; yeniden başlatma durduruldu. Günlüğe bak, sonra elle başlat")
+                gaveUp = true
+                wanted = false
+                break
+            }
+            backoff = if (quick) minOf(backoff * 2, 60_000L) else 2_000L
             log.add("${backoff / 1000} sn sonra yeniden başlatılacak")
             try { Thread.sleep(backoff) } catch (_: InterruptedException) { break }
         }
@@ -134,10 +149,31 @@ class Runner(private val ctx: Context, val def: ServiceDef) {
             try {
                 java.net.Socket().use { it.connect(java.net.InetSocketAddress("127.0.0.1", def.port), 500) }
                 if (p.isAlive) { healthy = true; log.add("hazır (:${def.port}, ${(System.currentTimeMillis() - t0) / 1000} sn)") }
+                watchdog(p)
                 return
             } catch (_: Exception) {}
             if (!warned && System.currentTimeMillis() - t0 > 45_000) { warned = true; log.add("uyarı: 45 sn sonra port ${def.port} hâlâ yanıt vermiyor") }
             try { Thread.sleep(500) } catch (_: InterruptedException) { return }
+        }
+    }
+
+    /** Hazır olduktan sonra portu periyodik yoklar; üst üste 3 başarısızlıkta donmuş süreci öldürür, gözetmen yeniden başlatır. */
+    private fun watchdog(p: Process) {
+        var fails = 0
+        while (p.isAlive && wanted) {
+            try { Thread.sleep(15_000) } catch (_: InterruptedException) { return }
+            if (!p.isAlive) return
+            try {
+                java.net.Socket().use { it.connect(java.net.InetSocketAddress("127.0.0.1", def.port), 2_000) }
+                if (fails > 0) { log.add("port yeniden yanıt verdi"); }
+                fails = 0
+                healthy = true
+            } catch (_: Exception) {
+                fails++
+                healthy = false
+                log.add("uyarı: port ${def.port} yanıt vermedi ($fails/3)")
+                if (fails >= 3) { log.add("servis yanıt vermiyor; yeniden başlatılıyor"); p.destroy(); return }
+            }
         }
     }
 

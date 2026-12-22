@@ -6,9 +6,9 @@ Hiçbiri gerçek cihazda **doğrulanmış** değildir; bkz. `TEST_REPORT.md`.
 | Özellik | Durum | Not |
 |---|---|---|
 | Servis aç/kapat/yeniden başlat, günlük | Uygulandı | |
-| Sağlık denetimi | Kısmi | Yalnızca TCP; HTTP denetimi yok |
+| Sağlık denetimi | Kısmi | TCP yoklaması + 15 sn'de bir bekçi (3 başarısızlıkta yeniden başlatır); HTTP denetimi yok |
 | Durum makinesi (HEALTH_CHECK, RESTARTING vb.) | Kısmi | 4 durum var |
-| Üstel geri çekilme / otomatik yeniden başlatma | Yok | |
+| Üstel geri çekilme / otomatik yeniden başlatma | Uygulandı | 2→60 sn; 8 ardışık hızlı çöküşte vazgeçer (failed) |
 | Port çakışması, bağımlılık/çakışma denetimi | Uygulandı | |
 | Servis başına rastgele parola | Uygulandı | filebrowser, dufs, ntfy, navidrome |
 | Oturumlar, iptal, admin/kullanıcı rolü | Uygulandı | |
