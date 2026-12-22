@@ -276,9 +276,14 @@ class Api(private val ctx: Context, host: String?, port: Int, secure: Boolean = 
 
             path == "/api/backup/ticket" && post -> return json(200, JSONObject().put("ticket", Store.newTicket()))
 
+            path == "/api/devtest/start" && post ->
+                return if (DevTest.start(ctx)) json(200, JSONObject().put("ok", true)) else json(409, JSONObject().put("error", "test zaten çalışıyor"))
+            path == "/api/devtest/status" -> return json(200, DevTest.statusJson())
+            path == "/api/devtest/report" -> return json(200, JSONObject().put("report", DevTest.reportText()))
+
             path == "/api/state" -> return json(200, Stats.state(ctx).put("local", isLocal(s)).put("role", me.role).put("panelLan", Store.getBool(ctx, "panel_lan", true))
                 .put("httpsPanel", Store.getBool(ctx, "panel_https", false)).put("httpsUp", Host.tlsUp).put("httpsPort", Host.TLS_PORT)
-                .put("tunnelTarget", Catalog.tunnelTarget(ctx)).put("tunnelTargets", JSONArray(Catalog.tunnelTargets)))
+                .put("devMode", Store.getBool(ctx, "dev_mode", false)).put("tunnelTarget", Catalog.tunnelTarget(ctx)).put("tunnelTargets", JSONArray(Catalog.tunnelTargets)))
 
             path == "/api/compat" -> {
                 val cs = Compat.run(ctx, Host.panelUp, Host.anyRunning())
@@ -316,6 +321,7 @@ class Api(private val ctx: Context, host: String?, port: Int, secure: Boolean = 
                     val fb = Host.runners["filebrowser"]
                     if (fb?.wanted == true) { fb.stop(); Thread.sleep(1500); fb.start() }
                 }
+                if (b.has("devMode")) Store.putBool(ctx, "dev_mode", b.getBoolean("devMode"))
                 if (b.has("panelLan")) {
                     Store.putBool(ctx, "panel_lan", b.getBoolean("panelLan"))
                     Host.restartPanelSoon(ctx)     // bağlantı kısa süre kesilir; panel kendini yeniden bağlar

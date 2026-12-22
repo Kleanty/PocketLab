@@ -143,7 +143,8 @@ alerts:"Uyarılar",alertsOn:"Uyarıları aç",heatNote:"Isı sınırı aşılın
 ntfyTopic:"ntfy konusu (isteğe bağlı)",ntfyServer:"ntfy sunucusu",test:"Test gönder",noAlerts:"(henüz uyarı yok)",
 filesAccess:"Dosya erişimi",sharedRoot:"Servisler tüm telefon deposunu göstersin",sharedHelp:"Fotoğraflar, indirilenler vb. Android 11+ ve «tüm dosyalara erişim» izni gerekir.",
 grantAccess:"İzni ver",sharedUnsupported:"Bu seçenek Android 11 veya üzeri gerektirir; servisler uygulamanın kendi klasörünü gösterir.",currentRoot:"Şu anki kök",
-about:"Hakkında",version:"Sürüm",device:"Cihaz",addPhone:"Telefon ekle",phoneName:"Ad",phoneAddr:"Adres (örn. 192.168.1.20)",phonePw:"O telefonun paneli parolası",add:"Ekle",remove:"Kaldır",
+about:"Hakkında",devLeft:"Geliştirici moduna {n} dokunuş kaldı",devOn:"Geliştirici modu açıldı",devAlready:"Geliştirici modu zaten açık",devTitle:"Geliştirici / Test",
+devHelp:"Cihazı, ağı, güvenliği, yedeği, depolamayı ve her servisi gerçekten çalıştırıp tek rapor üretir. Yaklaşık 3–6 dakika sürer. Bu sırada uygulamayı açık tut; ekran kapanabilir. Rapor IP/parola içermez.",devRun:"Tam testi başlat",devRunning:"Çalışıyor…",devShare:"Raporu paylaş",devCopy:"Kopyala",devShow:"Göster/gizle",devOff:"Geliştirici modunu kapat",devDone:"Test bitti",devFile:"Rapor ayrıca File Browser'daki share/pocketlab-test-raporu.txt dosyasına kaydedildi.",version:"Sürüm",device:"Cihaz",addPhone:"Telefon ekle",phoneName:"Ad",phoneAddr:"Adres (örn. 192.168.1.20)",phonePw:"O telefonun paneli parolası",add:"Ekle",remove:"Kaldır",
 unreachable:"ulaşılamıyor",relogin:"oturum süresi doldu",peerHelp:"Aynı ağdaki başka bir PocketLab telefonunu ekleyip buradan izle.",svcRunning:"servis çalışıyor",
 termLocal:"Güvenlik için terminal yalnızca telefondaki uygulamadan kullanılabilir.",termHint:"Komut yaz (tek seferlik, etkileşimsiz). Örnek: ls, df -h",clear:"Temizle",noLog:"(henüz günlük yok)",
 creds:"Parola",user_:"Kullanıcı",pass_:"Parola",range1:"1 sa",range24:"24 sa",range7:"7 gün",range30:"30 gün",
@@ -176,7 +177,8 @@ alerts:"Alerts",alertsOn:"Enable alerts",heatNote:"When the limit is exceeded, s
 ntfyTopic:"ntfy topic (optional)",ntfyServer:"ntfy server",test:"Send test",noAlerts:"(no alerts yet)",
 filesAccess:"File access",sharedRoot:"Let services show all phone storage",sharedHelp:"Photos, downloads, etc. Needs Android 11+ and the “all files access” permission.",
 grantAccess:"Grant access",sharedUnsupported:"This needs Android 11 or newer; services show the app's own folder.",currentRoot:"Current root",
-about:"About",version:"Version",device:"Device",addPhone:"Add phone",phoneName:"Name",phoneAddr:"Address (e.g. 192.168.1.20)",phonePw:"That phone's panel password",add:"Add",remove:"Remove",
+about:"About",devLeft:"{n} more taps to enable developer mode",devOn:"Developer mode enabled",devAlready:"Developer mode is already on",devTitle:"Developer / Test",
+devHelp:"Runs the device, network, security, backup, storage and every service for real and produces one report. Takes about 3–6 minutes. Keep the app open; the screen may turn off. The report has no IPs or passwords.",devRun:"Start full test",devRunning:"Running…",devShare:"Share report",devCopy:"Copy",devShow:"Show/hide",devOff:"Turn off developer mode",devDone:"Test finished",devFile:"The report was also saved to share/pocketlab-test-raporu.txt in File Browser.",version:"Version",device:"Device",addPhone:"Add phone",phoneName:"Name",phoneAddr:"Address (e.g. 192.168.1.20)",phonePw:"That phone's panel password",add:"Add",remove:"Remove",
 unreachable:"unreachable",relogin:"session expired",peerHelp:"Add another PocketLab phone on the same network and monitor it from here.",svcRunning:"services running",
 termLocal:"For safety, the terminal is only available inside the app on the phone itself.",termHint:"Type a command (one-shot, non-interactive). Examples: ls, df -h",clear:"Clear",noLog:"(no logs yet)",
 creds:"Password",user_:"User",pass_:"Password",range1:"1 h",range24:"24 h",range7:"7 d",range30:"30 d",
@@ -516,8 +518,18 @@ async function buildSet(){
   sec("about",t("about"),"",
     `<div class="kv"><span class="sub">${t("device")}</span><b>${esc(d.model)}</b></div><div class="kv"><span class="sub">Android</span><b>${esc(d.android)}</b></div>
      <div class="kv"><span class="sub">ABI</span><b>${esc(d.abi)}</b></div><div class="kv"><span class="sub">${t("ram")}</span><b>${gb(d.ramTotalMb)} GB</b></div>
-     <div class="kv"><span class="sub">${t("version")}</span><b>${esc(u.current)}</b></div>
-     <div class="row" style="margin-top:8px"><button class="b" id="s-logout">${t("logout")}</button></div>`);
+     <div class="kv" id="v-row"><span class="sub">${t("version")}</span><b>${esc(u.current)}</b></div>
+     <div class="row" style="margin-top:8px"><button class="b" id="s-logout">${t("logout")}</button></div>`)+
+  (state.devMode?sec("dev",t("devTitle"),"",
+    `<div class="sub">${t("devHelp")}</div>
+     <div class="row" style="margin-top:8px"><button class="b pri" id="dv-run">${t("devRun")}</button></div>
+     <div class="sub" id="dv-prog" style="margin-top:8px"></div>
+     <div class="mono" id="dv-live" style="display:none;margin-top:6px;max-height:170px;overflow:auto;white-space:pre-wrap"></div>
+     <div id="dv-done" style="display:none;margin-top:8px"><div class="sub" id="dv-sum"></div>
+       <div class="row" style="margin-top:6px"><button class="b pri" id="dv-share">${t("devShare")}</button><button class="b" id="dv-copy">${t("devCopy")}</button><button class="b" id="dv-show">${t("devShow")}</button></div>
+       <div class="sub" style="margin-top:6px">${t("devFile")}</div>
+       <pre class="mono" id="dv-rep" style="display:none;margin-top:6px;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word"></pre></div>
+     <div class="row" style="margin-top:12px"><button class="b dang" id="dv-off">${t("devOff")}</button></div>`):"");
   $("#s-all").onclick=()=>{const x=$("#allchk");x.style.display=x.style.display==="none"?"block":"none";};
   $("#s-wiz").onclick=wizard;$("#s-oem").onclick=()=>openUrl(compat.oemGuide);
   $("#s-self").onclick=async()=>{const b=$("#s-self");b.disabled=true;$("#selfout").innerHTML=`<div class="sub" style="padding-top:6px">${t("running")}</div>`;
@@ -527,6 +539,8 @@ async function buildSet(){
   $("#s-copy").onclick=async()=>{const r=await api("/api/report");copy(r.report);toast(t("copied"));};
   $("#s-share").onclick=async()=>{const r=await api("/api/report");openUrl(r.issueUrl);};
   $("#s-logout").onclick=logout;
+  $("#v-row").onclick=versionTap;
+  if(state.devMode)devInit();
   $("#a-save").onclick=async()=>{try{await api("/api/alerts/config",{body:{enabled:$("#a-en").checked,tempLimit:+$("#a-temp").value,lowBattery:+$("#a-low").value,ntfyTopic:$("#a-topic").value,ntfyServer:$("#a-server").value}});
     $("#a-err").className="err-t ok";$("#a-err").textContent=t("saved");}catch(e){$("#a-err").className="err-t";$("#a-err").textContent=e.message;}};
   $("#a-test").onclick=()=>api("/api/alerts/test",{body:{}});
@@ -536,6 +550,40 @@ async function buildSet(){
   $("#d-net").addEventListener("toggle",e=>{if(e.target.open)loadNet();});
   $("#d-sec").addEventListener("toggle",e=>{if(e.target.open)loadSec();});
   $("#d-bk").addEventListener("toggle",e=>{if(e.target.open)loadBk();});
+}
+/* ---------- geliştirici modu (sürüme 10 dokunuş) ---------- */
+let vTaps=0,vTime=0,devTimer=null,devRep="";
+async function versionTap(){
+  if(state.devMode){toast(t("devAlready"));return;}
+  const n=Date.now();vTaps=(n-vTime<2500)?vTaps+1:1;vTime=n;
+  if(vTaps>=10){vTaps=0;try{await api("/api/settings",{body:{devMode:true}});}catch(e){return;}
+    state.devMode=true;toast(t("devOn"));setBuilt=false;await buildSet();const d=$("#d-dev");if(d){d.open=true;d.scrollIntoView();}}
+  else if(vTaps>=4)toast(t("devLeft",{n:10-vTaps}),false,1000);
+}
+function devInit(){
+  $("#dv-run").onclick=async()=>{try{await api("/api/devtest/start",{body:{}});}catch(e){toast(e.message,true);return;}devPoll();};
+  $("#dv-share").onclick=()=>{if(bridge&&bridge.share)bridge.share(devRep);else copy(devRep);};
+  $("#dv-copy").onclick=()=>{copy(devRep);toast(t("copied"));};
+  $("#dv-show").onclick=()=>{const x=$("#dv-rep");x.style.display=x.style.display==="none"?"block":"none";};
+  $("#dv-off").onclick=async()=>{await api("/api/settings",{body:{devMode:false}});state.devMode=false;setBuilt=false;buildSet();};
+  devPoll();
+}
+async function devPoll(){
+  clearTimeout(devTimer);
+  let st;try{st=await api("/api/devtest/status");}catch(e){return;}
+  const run=$("#dv-run");if(!run)return;
+  if(st.state==="idle"){return;}
+  const c=st.counts,sum=`PASS ${c.PASS} · FAIL ${c.FAIL} · WARN ${c.WARN} · INFO ${c.INFO} · SKIP ${c.SKIP}`;
+  if(st.state==="running"){
+    run.disabled=true;run.textContent=t("devRunning");
+    $("#dv-prog").textContent=`${st.step} — ${st.done} · ${Math.round(st.elapsedMs/1000)} sn · ${sum}`;
+    const l=$("#dv-live");l.style.display="block";l.textContent=st.recent.join("\n");l.scrollTop=l.scrollHeight;
+    devTimer=setTimeout(devPoll,1500);return;
+  }
+  run.disabled=false;run.textContent=t("devRun");
+  const r=await api("/api/devtest/report");devRep=r.report;
+  $("#dv-prog").textContent=`${t("devDone")} · ${Math.round(st.elapsedMs/1000)} sn`;
+  $("#dv-live").style.display="none";$("#dv-done").style.display="block";$("#dv-sum").textContent=sum;$("#dv-rep").textContent=devRep;
 }
 async function loadNet(){
   const n=await api("/api/network");const st={listening:t("listening"),free:t("free"),conflict:t("conflict"),starting:t("starting"),down:"—"};

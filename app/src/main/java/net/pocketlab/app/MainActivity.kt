@@ -120,6 +120,15 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun openUrl(url: String) = runOnUiThread { openExternal(Uri.parse(url)) }
 
+        /** Metni Android paylaşım sayfasıyla gönderir (sohbet, e-posta, not uygulaması…). */
+        @JavascriptInterface
+        fun share(text: String) = runOnUiThread {
+            try {
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, "PocketLab test raporu").putExtra(Intent.EXTRA_TEXT, text), "PocketLab"))
+            } catch (_: Exception) {}
+        }
+
         @JavascriptInterface
         fun copy(text: String) = runOnUiThread {
             (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("pocketlab", text))
