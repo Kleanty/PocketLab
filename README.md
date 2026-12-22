@@ -10,6 +10,26 @@ One APK, no root, no terminal. The phone itself is the server; no PC needed.
 > [Cihaz raporu](../../issues/new?template=device-report.yml) paylaş (Ayarlar → Uyumluluk → Cihaz öz testi → GitHub'da paylaş).
 > Builds are verified in CI; real-device stability still depends on community testing. Please share a device report.
 
+## Ekran görüntüleri / Screenshots
+
+<p>
+<img src="docs/screenshots/01-ana.jpg" width="19%" alt="Ana">
+<img src="docs/screenshots/02-servisler.jpg" width="19%" alt="Servisler">
+<img src="docs/screenshots/05-terminal.jpg" width="19%" alt="Terminal">
+<img src="docs/screenshots/09-ayar-yedek.jpg" width="19%" alt="Yedekler">
+<img src="docs/screenshots/08-ayar-guvenlik.jpg" width="19%" alt="Güvenlik">
+</p>
+<p>
+<img src="docs/screenshots/10-ayar-ag.jpg" width="19%" alt="Ağ">
+<img src="docs/screenshots/07-ayar-uyumluluk-ozte.jpg" width="19%" alt="Öz test">
+<img src="docs/screenshots/13-ana-acik-tema.jpg" width="19%" alt="Açık tema">
+<img src="docs/screenshots/11-sihirbaz.jpg" width="19%" alt="Sihirbaz">
+<img src="docs/screenshots/15-normal-kullanici.jpg" width="19%" alt="Normal kullanıcı">
+</p>
+
+> Görüntüler gerçek panel arayüzünün örnek verilerle çizilmiş halidir (cihazdan alınmış ekran görüntüsü değildir).
+> Screenshots render the real panel UI with sample data, not captures from a device.
+
 ## Özellikler / Features
 
 - **Panel**: 5 sekme: Ana (RAM, depolama, pil, sıcaklık, adres, grafik), Servisler, Telefonlar, Terminal, Ayarlar. Açık/koyu tema, TR/EN.
