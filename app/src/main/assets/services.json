@@ -130,7 +130,7 @@
     },
     {
       "id": "cloudflared",
-      "name": "Cloudflare Tunnel (uzaktan erişim)",
+      "name": "Cloudflare Tunnel",
       "desc": "Seçtiğin servisi internete geçici bir adresle açar (hesap gerekmez). Servisin kendi parolası olmalı. Deneysel; adres günlükte görünür.",
       "lib": "libcloudflared.so",
       "port": 20241,

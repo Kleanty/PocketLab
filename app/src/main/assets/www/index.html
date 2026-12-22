@@ -6,494 +6,641 @@
 <meta name="color-scheme" content="dark light">
 <title>PocketLab</title>
 <style>
-:root{
-  --bg:#0f1115; --card:#181b22; --line:#262b35; --text:#e8eaf0; --mute:#8b93a4;
-  --accent:#4cc38a; --warn:#e8a33d; --bad:#e5594f; --btn:#232834;
-}
-@media (prefers-color-scheme: light){
-  :root{ --bg:#f4f5f8; --card:#fff; --line:#e1e4ea; --text:#161a22; --mute:#657085; --btn:#eceef3; }
-}
+:root{--bg:#0f1115;--card:#181b22;--line:#262b35;--text:#e8eaf0;--mute:#8b93a4;--accent:#4cc38a;--warn:#e8a33d;--bad:#e5594f;--btn:#232834}
+@media (prefers-color-scheme: light){:root{--bg:#f4f5f8;--card:#fff;--line:#e1e4ea;--text:#161a22;--mute:#657085;--btn:#eceef3}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Roboto,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,Roboto,sans-serif}
 #app{display:flex;flex-direction:column;height:100%}
-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px}
-header h1{font-size:18px;margin:0;letter-spacing:.2px}
-header small{color:var(--mute)}
-#pages{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #pages::-webkit-scrollbar{display:none}
-.page{flex:0 0 100%;scroll-snap-align:start;overflow-y:auto;padding:4px 16px 16px}
+.page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:10px 12px 14px}
+.page.term{display:flex;flex-direction:column;overflow:hidden;padding:8px 10px}
 nav{display:flex;border-top:1px solid var(--line);background:var(--card)}
-nav button{flex:1;background:none;border:0;color:var(--mute);padding:12px 4px 10px;font:inherit;font-size:12px}
+body.kbd nav{display:none}
+nav button{flex:1;background:none;border:0;color:var(--mute);padding:7px 2px 6px;font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button.on{color:var(--accent);font-weight:600}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
-.card h2{font-size:13px;margin:0 0 10px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat b{display:block;font-size:20px}
-.stat span{color:var(--mute);font-size:12px}
-.bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+svg.i{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
+nav svg.i{width:22px;height:22px;stroke-width:1.8}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.card:first-child{margin-top:0}
+.sub{color:var(--mute);font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;min-width:0}
+.tile .k{color:var(--mute);font-size:11px}
+.tile .v{font-weight:700;font-size:15px;margin-top:1px;white-space:nowrap}
+.tile .v small{font-weight:400;color:var(--mute);font-size:12px}
+.bar{height:5px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent)}
-.bar i.warn{background:var(--warn)} .bar i.bad{background:var(--bad)}
-.svc{display:flex;gap:12px;align-items:flex-start}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--mute);margin-top:6px;flex:none}
-.dot.on{background:var(--accent)} .dot.err{background:var(--bad)}
-.svc .main{flex:1;min-width:0}
-.svc .name{font-weight:600}
-.svc .desc{color:var(--mute);font-size:13px}
-.svc .meta{color:var(--mute);font-size:12px;margin-top:4px}
-.tag{display:inline-block;font-size:11px;border:1px solid var(--warn);color:var(--warn);border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:1px}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-button.b{background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit;font-size:13px}
+.bar i.warn{background:var(--warn)}.bar i.bad{background:var(--bad)}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}
+.kv b{font-weight:600;text-align:right;word-break:break-all}
+.chips{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.chip{background:var(--btn);border:1px solid var(--line);color:var(--mute);border-radius:14px;padding:3px 11px;font:inherit;font-size:12px}
+.chip.on{background:var(--accent);color:#08140e;border-color:transparent;font-weight:600}
+.hv{display:flex;justify-content:space-between;align-items:baseline}.hv b{font-size:18px}
+.sv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:8px 0}
+.sv:first-child{margin-top:0}
+.sv .top{display:flex;align-items:center;gap:8px}
+.sv .nm{font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv .ds{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 0 18px}
+.sv.open .ds{white-space:normal}
+.sv .bt{display:flex;align-items:center;gap:6px;margin:6px 0 0 18px;flex-wrap:wrap}
+.sv .meta{flex:1;color:var(--mute);font-size:11px;min-width:80px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+.dot.on{background:var(--accent)}.dot.err{background:var(--bad)}.dot.start{background:var(--warn)}
+.tag{font-size:10px;border:1px solid var(--warn);color:var(--warn);border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:1px;font-weight:400}
+.ib{width:32px;height:28px;border-radius:8px;background:var(--btn);border:1px solid var(--line);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;flex:none;font:inherit}
+.ib svg.i{width:15px;height:15px}
+button.b{background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font:inherit;font-size:13px}
+button.b.sm{padding:4px 9px;font-size:12px}
 button.b.pri{background:var(--accent);color:#08140e;border-color:transparent;font-weight:600}
 button.b.dang{color:var(--bad)}
 button.b:disabled{opacity:.5}
-.sw{position:relative;width:46px;height:28px;flex:none}
+.sw{position:relative;width:40px;height:24px;flex:none}
 .sw input{opacity:0;width:100%;height:100%;position:absolute;margin:0;z-index:2}
-.sw i{position:absolute;inset:0;background:var(--line);border-radius:14px;transition:.15s}
-.sw i::after{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
-.sw input:checked + i{background:var(--accent)} .sw input:checked + i::after{left:21px}
-.chk{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
-.chk:last-child{border:0}
-.chk .i{width:18px;flex:none;font-weight:700}
-.ok{color:var(--accent)} .no{color:var(--bad)} .maybe{color:var(--warn)}
-pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:55vh;overflow:auto;margin:8px 0 0}
-select,input[type=password],input[type=text],input[type=number]{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
-.modal{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 20px 24px;display:none}
-.modal.show{display:block}
-.modal h2{font-size:22px;margin:8px 0}
-.modal p{color:var(--mute)}
-.err-t{color:var(--bad);min-height:1.3em;font-size:13px;margin:8px 0}
-.empty{color:var(--mute);text-align:center;padding:30px 0}
-label.l{display:block;color:var(--mute);font-size:12px;margin:10px 0 4px}
-.mini{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute);font-size:13px;margin-top:6px}
+.sw i{position:absolute;inset:0;background:var(--line);border-radius:12px;transition:.15s}
+.sw i::after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+.sw input:checked + i{background:var(--accent)}.sw input:checked + i::after{left:19px}
+.chk{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:center}
+.chk:last-child{border:0}.chk .ic{width:16px;flex:none;font-weight:700}
+.ok{color:var(--accent)}.no{color:var(--bad)}.maybe{color:var(--warn)}
+select,input[type=password],input[type=text],input[type=number]{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit}
+label.l{display:block;color:var(--mute);font-size:12px;margin:8px 0 3px}
+.err-t{min-height:1.2em;font-size:12px;margin:6px 0;color:var(--bad)}.err-t.ok{color:var(--accent)}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0}
+details:first-child{margin-top:0}
+summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:11px 12px;font-weight:600;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary .sm{color:var(--mute);font-weight:400;font-size:12px;margin-left:auto}
+summary::after{content:"›";color:var(--mute);margin-left:8px;transition:transform .15s;font-size:18px;line-height:1}
+details[open] summary::after{transform:rotate(90deg)}
+details .body{padding:0 12px 12px}
+.tout{flex:1;min-height:0;overflow-y:auto;margin:0;padding:8px 4px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.tbar{display:flex;gap:6px;align-items:center;padding-top:6px}
+.tbar input{flex:1;min-width:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.tchips{display:flex;gap:6px;padding-top:6px}
+.overlay{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;flex-direction:column;padding:8px 10px}
+.overlay.show{display:flex}
+.ovtop{display:flex;gap:8px;align-items:center;margin-bottom:6px}.ovtop select{flex:1}
+.modal{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column;padding:20px 18px 14px}
+.modal.show{display:flex}.modal.center{justify-content:center}
+.modal h2{font-size:20px;margin:0 0 6px}.modal p{color:var(--mute);margin:0 0 12px}
+.modal .scroll{flex:1;min-height:0;overflow-y:auto}
+.modal .foot{display:flex;gap:8px;padding-top:10px}.modal .foot .pri{flex:1}
+.logo{width:72px;height:72px;margin:0 auto 18px;display:block}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:none;align-items:center;justify-content:center;padding:20px}
+#dlg.show{display:flex}
+#dlg .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;width:100%;max-width:380px}
+#dlg h3{margin:0 0 6px;font-size:16px}#dlg p{margin:0 0 10px;color:var(--mute)}
+#dlg .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+#toast{position:fixed;left:12px;right:12px;bottom:76px;z-index:50;display:none;background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:11px 12px;word-break:break-word}
+#toast.err{border-color:var(--bad)}#toast.show{display:block}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;word-break:break-all}
 </style>
 </head>
 <body>
-<div id="app">
-  <header><h1>PocketLab</h1><small id="hdr"></small></header>
-  <div id="pages">
-    <section class="page" id="p-home"></section>
-    <section class="page" id="p-svc"></section>
-    <section class="page" id="p-peers"><div id="peer-list"></div><div id="peer-form"></div></section>
-    <section class="page" id="p-log"></section>
-    <section class="page" id="p-set"></section>
-    <section class="page" id="p-term"></section>
-  </div>
-  <nav id="nav"></nav>
-</div>
-
+<div id="app"><div id="pages">
+  <section class="page" id="p-home"></section>
+  <section class="page" id="p-svc"></section>
+  <section class="page" id="p-peers"></section>
+  <section class="page term" id="p-term"></section>
+  <section class="page" id="p-set"></section>
+</div><nav id="nav"></nav></div>
+<div class="overlay" id="logview"></div>
 <div class="modal" id="auth"></div>
 <div class="modal" id="wizard"></div>
-
+<div id="dlg"></div>
+<div id="toast"></div>
 <script>
 "use strict";
-/* ---------- dil ---------- */
-const L = {
-tr:{ updAvail:"Yeni sürüm var: {v}",download:"İndir",filesAccess:"Dosya erişimi",sharedRoot:"File Browser tüm telefon deposunu göstersin",
- sharedHelp:"Fotoğraflar, indirilenler vb. Android 11+ ve «tüm dosyalara erişim» izni gerekir.",grantAccess:"İzni ver",
- sharedUnsupported:"Bu seçenek Android 11 veya üzeri gerektirir; File Browser uygulamanın kendi klasörünü gösterir.",currentRoot:"Şu anki kök",
- updCheck:"Güncellemeleri kontrol et",updNote:"GitHub'dan sürüm bilgisi alınır, başka veri gönderilmez.",
- term:"Terminal",termLocal:"Güvenlik için terminal yalnızca telefondaki uygulamadan kullanılabilir.",
- termHint:"Komut yaz (tek seferlik, etkileşimsiz). Örnek: ls, df -h, libfilebrowser.so version",clear:"Temizle",
- histTitle:"Son bir saat",cpuSvc:"Servis CPU",
- chargeTip:"İpucu: telefonu günlerce %100 şarjda tutmak pili şişirebilir. Mümkünse akıllı priz kullanıp %40–80 arasında tut. Pil şişmişse telefonu sunucu olarak kullanma.", alerts:"Uyarılar",alertsOn:"Uyarıları aç",tempLimit:"Isı sınırı (°C)",lowBat:"Düşük pil eşiği (%)",ntfyTopic:"ntfy konusu (isteğe bağlı)",ntfyServer:"ntfy sunucusu",
- test:"Test gönder",noAlerts:"(henüz uyarı yok)",backup:"Yedek",backupText:"share klasöründeki tüm dosyaları ZIP olarak indir.",backupBtn:"ZIP indir",
- peers:"Telefonlar",addPhone:"Telefon ekle",phoneName:"Ad",phoneAddr:"Adres (örn. 192.168.1.20)",phonePw:"O telefonun paneli parolası",add:"Ekle",remove:"Kaldır",
- unreachable:"ulaşılamıyor",relogin:"oturum süresi doldu",heatNote:"Isı sınırı aşılınca servisler otomatik durdurulur, soğuyunca geri başlar.",noPeers:"Henüz başka telefon eklenmedi.",
- peerHelp:"Aynı ağdaki başka bir PocketLab telefonunu ekleyip buradan izle.",svcRunning:"servis çalışıyor",home:"Ana",svc:"Servisler",log:"Günlük",set:"Ayarlar",ram:"RAM",storage:"Depolama",battery:"Pil",temp:"Sıcaklık",net:"Ağ (açılıştan beri)",
- uptime:"Çalışma süresi",device:"Cihaz",address:"Adres",free:"boş",charging:"şarjda",running:"çalışıyor",stopped:"kapalı",unavailable:"bu mimaride yok",
- open:"Aç",restart:"Yeniden başlat",logs:"Günlük",lanOff:"yalnızca bu telefondan erişilir",experimental:"deneysel",lastExit:"son çıkış",starts:"başlatma",
- setupTitle:"Hoş geldin",setupText:"Sunucunu korumak için bir parola belirle. Bu parola panele ve File Browser'a giriş için kullanılır.",
- setupLan:"İlk kurulum yalnızca telefondaki uygulamadan yapılabilir. Uygulamayı telefonda aç.",
- password:"Parola",min:"en az {n} karakter",create:"Parolayı oluştur",loginTitle:"Giriş",login:"Giriş yap",
- wizTitle:"Telefonu sunucuya hazırla",wizText:"Android arka plandaki uygulamaları kapatmayı sever. Aşağıdaki ayarlar sunucunun ayakta kalması için gerekli.",
- fix:"Düzelt",guide:"Marka rehberi",autostart:"Telefon açılınca otomatik başlat",done:"Bitti",verdict:"Uyumluluk",
- report:"Raporu kopyala",share:"GitHub'da paylaş",changePw:"Parolayı değiştir",newPw:"Yeni parola",save:"Kaydet",saved:"Kaydedildi",copied:"Kopyalandı",
- selectSvc:"Servis seç",noLog:"(henüz günlük yok)",compat:"Uyumluluk testi",deviceInfo:"Cihaz",wizardAgain:"Kurulum sihirbazını aç",
- wrongPw:"Parola yanlış",net_err:"Panele ulaşılamıyor",lan_note:"Başka cihazdan bu paneli açmak için tarayıcıya adresi yaz:"},
-en:{ updAvail:"New version available: {v}",download:"Download",filesAccess:"File access",sharedRoot:"Let File Browser show all phone storage",
- sharedHelp:"Photos, downloads, etc. Needs Android 11+ and the “all files access” permission.",grantAccess:"Grant access",
- sharedUnsupported:"This needs Android 11 or newer; File Browser shows the app's own folder.",currentRoot:"Current root",
- updCheck:"Check for updates",updNote:"Fetches release info from GitHub; nothing else is sent.",
- term:"Terminal",termLocal:"For safety, the terminal is only available inside the app on the phone itself.",
- termHint:"Type a command (one-shot, non-interactive). Examples: ls, df -h, libfilebrowser.so version",clear:"Clear",
- histTitle:"Last hour",cpuSvc:"Service CPU",
- chargeTip:"Tip: keeping a phone at 100% charge for days can swell the battery. Use a smart plug to hold 40–80% if you can. Do not use a phone with a swollen battery as a server.", alerts:"Alerts",alertsOn:"Enable alerts",tempLimit:"Temperature limit (°C)",lowBat:"Low battery threshold (%)",ntfyTopic:"ntfy topic (optional)",ntfyServer:"ntfy server",
- test:"Send test",noAlerts:"(no alerts yet)",backup:"Backup",backupText:"Download everything in the share folder as a ZIP.",backupBtn:"Download ZIP",
- peers:"Phones",addPhone:"Add phone",phoneName:"Name",phoneAddr:"Address (e.g. 192.168.1.20)",phonePw:"That phone's panel password",add:"Add",remove:"Remove",
- unreachable:"unreachable",relogin:"session expired",heatNote:"When the limit is exceeded, services are stopped automatically and restart after cooling down.",noPeers:"No other phones added yet.",
- peerHelp:"Add another PocketLab phone on the same network and monitor it from here.",svcRunning:"services running",home:"Home",svc:"Services",log:"Logs",set:"Settings",ram:"RAM",storage:"Storage",battery:"Battery",temp:"Temp",net:"Network (since boot)",
- uptime:"Uptime",device:"Device",address:"Address",free:"free",charging:"charging",running:"running",stopped:"stopped",unavailable:"not available on this ABI",
- open:"Open",restart:"Restart",logs:"Logs",lanOff:"reachable from this phone only",experimental:"experimental",lastExit:"last exit",starts:"starts",
- setupTitle:"Welcome",setupText:"Set a password to protect your server. It is used for the panel and for File Browser.",
- setupLan:"First-time setup can only be done in the app on the phone itself. Open the app on the phone.",
- password:"Password",min:"at least {n} characters",create:"Create password",loginTitle:"Sign in",login:"Sign in",
- wizTitle:"Get this phone ready to be a server",wizText:"Android likes to kill background apps. The settings below keep your server alive.",
- fix:"Fix",guide:"Brand guide",autostart:"Start automatically when the phone boots",done:"Done",verdict:"Compatibility",
- report:"Copy report",share:"Share on GitHub",changePw:"Change password",newPw:"New password",save:"Save",saved:"Saved",copied:"Copied",
- selectSvc:"Choose service",noLog:"(no logs yet)",compat:"Compatibility test",deviceInfo:"Device",wizardAgain:"Open setup wizard",
- wrongPw:"Wrong password",net_err:"Cannot reach the panel",lan_note:"To open this panel from another device, enter this address in a browser:"}
-};
-const lang = (navigator.language||"en").toLowerCase().startsWith("tr") ? "tr" : "en";
-document.documentElement.lang = lang;
-const t = (k,v) => { let s = (L[lang][k] ?? L.en[k] ?? k); if (v) for (const x in v) s = s.replace("{"+x+"}", v[x]); return s; };
+const L={
+tr:{home:"Ana",svc:"Servisler",peers:"Telefonlar",term:"Terminal",set:"Ayarlar",
+ram:"RAM",storage:"Depolama",battery:"Pil",temp:"Sıcaklık",uptime:"Süre",cpu:"CPU",address:"Adres",copied:"Kopyalandı",
+updAvail:"Yeni sürüm var: {v}",download:"İndir",open:"Aç",restart:"Yeniden başlat",logs:"Günlük",events:"PocketLab olayları",back:"Geri",
+stopped:"kapalı",starting:"başlıyor…",unavailable:"bu mimaride yok",lastExit:"son çıkış",lanOff:"yalnızca bu telefondan",experimental:"deneysel",
+setupTitle:"Hoş geldin",setupText:"Sunucunu korumak için bir yönetici parolası belirle. Panele giriş için kullanılır.",
+setupLan:"İlk kurulum yalnızca telefondaki uygulamadan yapılabilir. Uygulamayı telefonda aç.",
+password:"Parola",min:"en az {n} karakter",create:"Parolayı oluştur",loginTitle:"Giriş",login:"Giriş yap",net_err:"Panele ulaşılamıyor",
+wizTitle:"Telefonu sunucuya hazırla",wizText:"Android arka plandaki uygulamaları kapatmayı sever. Sunucunun ayakta kalması için aşağıdakileri düzelt.",
+fix:"Düzelt",guide:"Marka rehberi",autostart:"Telefon açılınca otomatik başlat",done:"Bitti",allOk:"Hepsi tamam. Telefon sunucu olmaya hazır.",checksOk:"✓ {n} kontrol tamam",
+chargeTip:"İpucu: telefonu günlerce %100 şarjda tutmak pili şişirebilir. Mümkünse akıllı priz kullanıp %40–80 arasında tut. Pil şişmişse telefonu sunucu olarak kullanma.",
+compat:"Uyumluluk",okShort:"Uygun",issues:"{n} eksik",allChecks:"Tüm kontroller",wizardAgain:"Kurulum sihirbazı",selftest:"Cihaz öz testi",selftestHelp:"Her servis ikilisi gerçekten çalıştırılıp sınanır.",running:"çalışıyor…",
+general:"Genel",updCheck:"Güncellemeleri kontrol et",updNote:"GitHub'dan sürüm bilgisi alınır, başka veri gönderilmez.",report:"Raporu kopyala",share:"GitHub'da paylaş",
+network:"Ağ",netType:"Bağlantı",internet:"İnternet",gateway:"Ağ geçidi",dns:"DNS",ports:"Portlar",yes:"var",no:"yok",free:"boş",conflict:"ÇAKIŞMA",listening:"dinliyor",
+security:"Güvenlik",panelLan:"Yalnızca bu telefon",panelLanHelp:"Açıkken panel ağdan hiç görünmez (diğer telefonlar ve tarayıcılar bağlanamaz).",
+https:"HTTPS paneli (deneysel)",httpsHelp:"Kendinden imzalı sertifika. Tarayıcı uyarı gösterir; aşağıdaki parmak iziyle eşleştiğini doğrulayıp onayla.",fingerprint:"Sertifika SHA-256 parmak izi",httpsPort:"HTTPS adresi",
+sessions:"Oturumlar",revoke:"Kapat",revokeOthers:"Diğerlerini kapat",current:"bu oturum",admin:"yönetici",user:"kullanıcı",lastSeen:"son görülme",
+userAcct:"Normal kullanıcı",userHelp:"İzleme ve servis aç/kapat yapabilir; terminal, yedek, ayar ve parolalara erişemez.",userPw:"Kullanıcı parolası",userSet:"Ayarla",userOff:"Kapat",
+pwSection:"Yönetici parolası",changePw:"Parolayı değiştir",newPw:"Yeni parola",save:"Kaydet",saved:"Kaydedildi",logout:"Çıkış",
+backups:"Yedekler",backupNow:"Yedek al",backupPwOpt:"Şifre parolası (boşsa şifresiz)",backupEmpty:"(henüz yedek yok)",verify:"Doğrula",restore:"Geri yükle",delete:"Sil",upload:"Yükle",downloadBk:"İndir",
+bkEnc:"şifreli",bkPlain:"şifresiz",bkIn:"share klasöründen",bkHelp:"Başka telefondan taşımak için .plbk dosyasını File Browser ile share klasörüne at.",
+schedule:"Zamanlama",off:"kapalı",daily:"günlük",weekly:"haftalık",keep:"Saklanacak yedek",bkSchedPw:"Zamanlanmış yedek parolası",bkSchedPwHelp:"Otomatik çalışabilmesi için bu telefonda saklanır.",
+dav:"Uzak WebDAV hedefi",davUrl:"Adres (https://…)",davUser:"Kullanıcı",davPw:"Parola",
+askPw:"Yedek parolası",confirmRestore:"Geri yüklenecek. Mevcut veri silinmez, restore-undo klasörüne taşınır; servisler kısa süre durur.",cancel:"Vazgeç",ok:"Tamam",sure:"Emin misin?",
+remote:"Uzaktan erişim",tunnelTarget:"Tünelin açacağı servis",tunnelHelp:"Cloudflare Tunnel servisini Servisler'den aç; adres kartta görünür. Hedefin kendi parolası olmalı.",publicUrl:"Genel adres",
+alerts:"Uyarılar",alertsOn:"Uyarıları aç",heatNote:"Isı sınırı aşılınca servisler otomatik durur, soğuyunca geri başlar.",tempLimit:"Isı sınırı (°C)",lowBat:"Düşük pil eşiği (%)",
+ntfyTopic:"ntfy konusu (isteğe bağlı)",ntfyServer:"ntfy sunucusu",test:"Test gönder",noAlerts:"(henüz uyarı yok)",
+filesAccess:"Dosya erişimi",sharedRoot:"Servisler tüm telefon deposunu göstersin",sharedHelp:"Fotoğraflar, indirilenler vb. Android 11+ ve «tüm dosyalara erişim» izni gerekir.",
+grantAccess:"İzni ver",sharedUnsupported:"Bu seçenek Android 11 veya üzeri gerektirir; servisler uygulamanın kendi klasörünü gösterir.",currentRoot:"Şu anki kök",
+about:"Hakkında",version:"Sürüm",device:"Cihaz",addPhone:"Telefon ekle",phoneName:"Ad",phoneAddr:"Adres (örn. 192.168.1.20)",phonePw:"O telefonun paneli parolası",add:"Ekle",remove:"Kaldır",
+unreachable:"ulaşılamıyor",relogin:"oturum süresi doldu",peerHelp:"Aynı ağdaki başka bir PocketLab telefonunu ekleyip buradan izle.",svcRunning:"servis çalışıyor",
+termLocal:"Güvenlik için terminal yalnızca telefondaki uygulamadan kullanılabilir.",termHint:"Komut yaz (tek seferlik, etkileşimsiz). Örnek: ls, df -h",clear:"Temizle",noLog:"(henüz günlük yok)",
+creds:"Parola",user_:"Kullanıcı",pass_:"Parola",range1:"1 sa",range24:"24 sa",range7:"7 gün",range30:"30 gün",
+ministry:"Minimum RAM",rec:"Önerilen RAM",disk:"Disk",license:"Lisans"},
+en:{home:"Home",svc:"Services",peers:"Phones",term:"Terminal",set:"Settings",
+ram:"RAM",storage:"Storage",battery:"Battery",temp:"Temp",uptime:"Uptime",cpu:"CPU",address:"Address",copied:"Copied",
+updAvail:"New version available: {v}",download:"Download",open:"Open",restart:"Restart",logs:"Logs",events:"PocketLab events",back:"Back",
+stopped:"stopped",starting:"starting…",unavailable:"not available on this ABI",lastExit:"last exit",lanOff:"this phone only",experimental:"experimental",
+setupTitle:"Welcome",setupText:"Set an admin password to protect your server. It is used to sign in to the panel.",
+setupLan:"First-time setup can only be done in the app on the phone itself. Open the app on the phone.",
+password:"Password",min:"at least {n} characters",create:"Create password",loginTitle:"Sign in",login:"Sign in",net_err:"Cannot reach the panel",
+wizTitle:"Get this phone ready to be a server",wizText:"Android likes to kill background apps. Fix the items below to keep your server alive.",
+fix:"Fix",guide:"Brand guide",autostart:"Start automatically when the phone boots",done:"Done",allOk:"All good. This phone is ready to be a server.",checksOk:"✓ {n} checks passed",
+chargeTip:"Tip: keeping a phone at 100% charge for days can swell the battery. Use a smart plug to hold 40–80% if you can. Do not use a phone with a swollen battery as a server.",
+compat:"Compatibility",okShort:"OK",issues:"{n} to fix",allChecks:"All checks",wizardAgain:"Setup wizard",selftest:"Device self-test",selftestHelp:"Every service binary is actually executed and checked.",running:"running…",
+general:"General",updCheck:"Check for updates",updNote:"Fetches release info from GitHub; nothing else is sent.",report:"Copy report",share:"Share on GitHub",
+network:"Network",netType:"Connection",internet:"Internet",gateway:"Gateway",dns:"DNS",ports:"Ports",yes:"yes",no:"no",free:"free",conflict:"CONFLICT",listening:"listening",
+security:"Security",panelLan:"This phone only",panelLanHelp:"When on, the panel is invisible on the network (other phones and browsers cannot connect).",
+https:"HTTPS panel (experimental)",httpsHelp:"Self-signed certificate. The browser will warn; confirm it matches the fingerprint below, then accept.",fingerprint:"Certificate SHA-256 fingerprint",httpsPort:"HTTPS address",
+sessions:"Sessions",revoke:"End",revokeOthers:"End all others",current:"this session",admin:"admin",user:"user",lastSeen:"last seen",
+userAcct:"Regular user",userHelp:"Can monitor and start/stop services; no terminal, backups, settings or passwords.",userPw:"User password",userSet:"Set",userOff:"Disable",
+pwSection:"Admin password",changePw:"Change password",newPw:"New password",save:"Save",saved:"Saved",logout:"Sign out",
+backups:"Backups",backupNow:"Back up now",backupPwOpt:"Encryption password (empty = unencrypted)",backupEmpty:"(no backups yet)",verify:"Verify",restore:"Restore",delete:"Delete",upload:"Upload",downloadBk:"Download",
+bkEnc:"encrypted",bkPlain:"unencrypted",bkIn:"from share folder",bkHelp:"To move from another phone, drop the .plbk file into the share folder with File Browser.",
+schedule:"Schedule",off:"off",daily:"daily",weekly:"weekly",keep:"Backups to keep",bkSchedPw:"Scheduled backup password",bkSchedPwHelp:"Stored on this phone so it can run unattended.",
+dav:"Remote WebDAV target",davUrl:"URL (https://…)",davUser:"User",davPw:"Password",
+askPw:"Backup password",confirmRestore:"This will restore. Current data is not deleted; it is moved to restore-undo and services pause briefly.",cancel:"Cancel",ok:"OK",sure:"Are you sure?",
+remote:"Remote access",tunnelTarget:"Service the tunnel exposes",tunnelHelp:"Turn on Cloudflare Tunnel in Services; the address appears on its card. The target needs its own password.",publicUrl:"Public address",
+alerts:"Alerts",alertsOn:"Enable alerts",heatNote:"When the limit is exceeded, services stop automatically and restart after cooling down.",tempLimit:"Temperature limit (°C)",lowBat:"Low battery threshold (%)",
+ntfyTopic:"ntfy topic (optional)",ntfyServer:"ntfy server",test:"Send test",noAlerts:"(no alerts yet)",
+filesAccess:"File access",sharedRoot:"Let services show all phone storage",sharedHelp:"Photos, downloads, etc. Needs Android 11+ and the “all files access” permission.",
+grantAccess:"Grant access",sharedUnsupported:"This needs Android 11 or newer; services show the app's own folder.",currentRoot:"Current root",
+about:"About",version:"Version",device:"Device",addPhone:"Add phone",phoneName:"Name",phoneAddr:"Address (e.g. 192.168.1.20)",phonePw:"That phone's panel password",add:"Add",remove:"Remove",
+unreachable:"unreachable",relogin:"session expired",peerHelp:"Add another PocketLab phone on the same network and monitor it from here.",svcRunning:"services running",
+termLocal:"For safety, the terminal is only available inside the app on the phone itself.",termHint:"Type a command (one-shot, non-interactive). Examples: ls, df -h",clear:"Clear",noLog:"(no logs yet)",
+creds:"Password",user_:"User",pass_:"Password",range1:"1 h",range24:"24 h",range7:"7 d",range30:"30 d",
+ministry:"Min RAM",rec:"Recommended RAM",disk:"Disk",license:"License"}};
+const lang=(navigator.language||"en").toLowerCase().startsWith("tr")?"tr":"en";
+document.documentElement.lang=lang;
+const t=(k,v)=>{let s=(L[lang][k]??L.en[k]??k);if(v)for(const x in v)s=s.replace("{"+x+"}",v[x]);return s;};
 
-/* ---------- yardımcılar ---------- */
-const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const bridge = window.Android || null;
-let token = null; try { token = localStorage.getItem("pl_token"); } catch(e){}
-let state = null, compat = null, logSel = null, page = 0;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bridge=window.Android||null;
+let token=null;try{token=localStorage.getItem("pl_token");}catch(e){}
+let state=null,role="admin",page=0,logSel=null,histSel="ram",histRange="1h",timer=null,tabs=[],setBuilt=false;
+const openSvc=new Set();
 
-async function api(path, opt = {}) {
-  const h = {"Content-Type":"application/json"}; if (token) h["x-token"] = token;
-  if (window.Android && Android.localKey) h["x-local"] = Android.localKey();
-  const r = await fetch(path, {method: opt.body ? "POST" : (opt.method||"GET"), headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined});
-  let j = {}; try { j = await r.json(); } catch(e){}
-  if (r.status === 401 && path !== "/api/auth/login") { showAuth(); throw new Error("auth"); }
-  if (!r.ok) throw new Error(j.error || r.status);
+async function api(path,opt={}){
+  const h={"Content-Type":"application/json"};if(token)h["x-token"]=token;
+  if(bridge&&bridge.localKey)h["x-local"]=bridge.localKey();
+  const r=await fetch(path,{method:opt.body!==undefined?"POST":(opt.method||"GET"),headers:h,body:opt.body!==undefined?JSON.stringify(opt.body):undefined});
+  let j={};try{j=await r.json();}catch(e){}
+  if(r.status===401&&path!=="/api/auth/login"){showAuth();throw new Error("auth");}
+  if(!r.ok)throw new Error(j.error||r.status);
   return j;
 }
-function saveToken(tk){ token = tk; try { localStorage.setItem("pl_token", tk); } catch(e){} }
-function openUrl(u){ if (bridge) bridge.openUrl(u); else window.open(u, "_blank"); }
-function copy(txt){ if (bridge) bridge.copy(txt); else navigator.clipboard && navigator.clipboard.writeText(txt); }
-const fmtUp = s => { const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60); return (d?d+"g ":"")+h+"s "+m+"dk"; };
-const gb = mb => (mb/1024).toFixed(1)+" GB";
-function bar(p){ p=Math.max(0,Math.min(100,p)); return `<div class="bar"><i class="${p>90?"bad":p>75?"warn":""}" style="width:${p}%"></i></div>`; }
+function saveToken(tk){token=tk;try{localStorage.setItem("pl_token",tk);}catch(e){}}
+function openUrl(u){if(bridge)bridge.openUrl(u);else window.open(u,"_blank");}
+function copy(x){if(bridge)bridge.copy(x);else if(navigator.clipboard)navigator.clipboard.writeText(x);}
+let toastT=null;
+function toast(msg,err,ms){const el=$("#toast");el.textContent=msg;el.className="show"+(err?" err":"");clearTimeout(toastT);toastT=setTimeout(()=>el.className="",ms||(err?6000:3500));}
+function ask({title,text,input,ok,danger}){ // tarayıcı iletişim kutuları WebView'da çalışmaz: kendi penceremiz
+  return new Promise(res=>{
+    const d=$("#dlg");
+    d.innerHTML=`<div class="box"><h3>${esc(title||t("sure"))}</h3>${text?`<p>${esc(text)}</p>`:""}
+      ${input?`<input type="password" id="dlg-in" placeholder="${esc(input)}" autocomplete="off">`:""}
+      <div class="foot"><button class="b" id="dlg-no">${t("cancel")}</button><button class="b ${danger?"dang":"pri"}" id="dlg-ok">${esc(ok||t("ok"))}</button></div></div>`;
+    d.classList.add("show");
+    const done=v=>{d.classList.remove("show");d.innerHTML="";res(v);};
+    $("#dlg-no").onclick=()=>done(null);
+    $("#dlg-ok").onclick=()=>done(input?$("#dlg-in").value:true);
+  });
+}
+const fmtUp=s=>{const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+"g "+h+"s":h+"s "+m+"dk";};
+const gb=mb=>(mb/1024).toFixed(1);
+const fmtSize=b=>b>1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
+const fmtTime=ms=>new Date(ms).toLocaleString(lang==="tr"?"tr-TR":"en-GB",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+function bar(p,inv){p=Math.max(0,Math.min(100,p));const c=inv?(p<15?"bad":p<30?"warn":""):(p>90?"bad":p>75?"warn":"");return `<div class="bar"><i class="${c}" style="width:${p}%"></i></div>`;}
+const ICON={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',svc:'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/>',peers:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',term:'<path d="M4 6l6 6-6 6M13 18h7"/>',set:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',open:'<path d="M7 17L17 7M8 7h9v9"/>',restart:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',log:'<path d="M4 6h16M4 12h16M4 18h10"/>',back:'<path d="M15 5l-7 7 7 7"/>',key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>'};
+const svg=k=>`<svg class="i" viewBox="0 0 24 24">${ICON[k]}</svg>`;
+const LOGO=`<svg class="logo" viewBox="0 0 108 108"><rect width="108" height="108" rx="24" fill="#0F1115"/><path fill="#4CC38A" d="M44,28h20a5,5 0 0 1 5,5v42a5,5 0 0 1 -5,5h-20a5,5 0 0 1 -5,-5v-42a5,5 0 0 1 5,-5z"/><path fill="#0F1115" d="M45,35h18v32h-18z"/><path fill="#4CC38A" d="M48,40h12v3h-12z M48,47h12v3h-12z M48,54h12v3h-12z"/><circle cx="54" cy="70.2" r="1.8" fill="#0F1115"/></svg>`;
 
-/* ---------- yapı ---------- */
-const tabs = ["home","svc","peers","log","set","term"];
-$("#nav").innerHTML = tabs.map((k,i)=>`<button data-i="${i}">${t(k)}</button>`).join("");
-$("#nav").addEventListener("click", e => { const b=e.target.closest("button"); if(b) goPage(+b.dataset.i); });
-function goPage(i){ const p=$("#pages"); p.scrollTo({left:i*p.clientWidth,behavior:"smooth"}); }
-$("#pages").addEventListener("scroll", () => {
-  const p=$("#pages"); page = Math.round(p.scrollLeft/p.clientWidth);
-  document.querySelectorAll("#nav button").forEach((b,i)=>b.classList.toggle("on",i===page));
+/* ---------- gezinme ---------- */
+const PAGE_IDS={home:"#p-home",svc:"#p-svc",peers:"#p-peers",term:"#p-term",set:"#p-set"};
+function buildNav(){
+  tabs=role==="admin"?["home","svc","peers","term","set"]:["home","svc","peers"];
+  ["term","set"].forEach(k=>{const el=$(PAGE_IDS[k]);if(el)el.style.display=tabs.includes(k)?"":"none";});
+  $("#nav").innerHTML=tabs.map((k,i)=>`<button data-i="${i}" class="${i===page?"on":""}">${svg(k)}<span>${t(k)}</span></button>`).join("");
+}
+$("#nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)goPage(+b.dataset.i);});
+function goPage(i){const p=$("#pages");p.scrollTo({left:i*p.clientWidth,behavior:"smooth"});}
+$("#pages").addEventListener("scroll",()=>{
+  const p=$("#pages");const n=Math.round(p.scrollLeft/p.clientWidth);
+  if(n!==page){page=n;document.querySelectorAll("#nav button").forEach((b,i)=>b.classList.toggle("on",i===page));refresh();}
 });
-document.querySelectorAll("#nav button")[0].classList.add("on");
+// Klavye açıkken alt sekmeler gizlenir. Gizleme geri alınırken düzen kaymasın diye gecikmeli: yoksa
+// ▶ düğmesine basarken input odağı kaybolur, sekmeler geri gelir, düğme parmağın altından kayar ve dokunuş kaybolur.
+let kbdT=null;
+document.addEventListener("focusin",e=>{if(e.target.tagName==="INPUT"&&e.target.type!=="checkbox"){clearTimeout(kbdT);document.body.classList.add("kbd");}});
+document.addEventListener("focusout",()=>{clearTimeout(kbdT);kbdT=setTimeout(()=>document.body.classList.remove("kbd"),400);});
+// Terminal düğmeleri odağı çalmasın (klavye açık kalır).
+document.addEventListener("pointerdown",e=>{if(e.target.closest(".tbar button,.tchips button"))e.preventDefault();});
+function logout(){token=null;try{localStorage.removeItem("pl_token");}catch(e){}clearInterval(timer);state=null;setBuilt=false;showAuth();}
 
-/* ---------- kimlik doğrulama ---------- */
-async function showAuth() {
-  const st = await fetch("/api/auth/status", {headers: Object.assign(token?{"x-token":token}:{}, (window.Android && Android.localKey) ? {"x-local":Android.localKey()} : {})}).then(r=>r.json());
-  if (st.authed) { hideAuth(); return start(); }
-  const m = $("#auth"); m.classList.add("show");
-  if (!st.setup) {
-    if (!st.local) { m.innerHTML = `<h2>${t("setupTitle")}</h2><p>${t("setupLan")}</p>`; return; }
-    m.innerHTML = `<h2>${t("setupTitle")}</h2><p>${t("setupText")}</p>
+/* ---------- giriş ---------- */
+async function showAuth(){
+  const h={};if(token)h["x-token"]=token;if(bridge&&bridge.localKey)h["x-local"]=bridge.localKey();
+  let st;try{st=await fetch("/api/auth/status",{headers:h}).then(r=>r.json());}catch(e){return;}
+  if(st.authed){role=st.role||"admin";hideAuth();return start();}
+  const m=$("#auth");m.classList.add("show","center");
+  if(!st.setup){
+    if(!st.local){m.innerHTML=`${LOGO}<h2>${t("setupTitle")}</h2><p>${t("setupLan")}</p>`;return;}
+    m.innerHTML=`${LOGO}<h2>${t("setupTitle")}</h2><p>${t("setupText")}</p>
       <input type="password" id="pw" placeholder="${t("password")} (${t("min",{n:st.minPassword})})" autocomplete="new-password">
       <div class="err-t" id="aerr"></div><button class="b pri" id="go">${t("create")}</button>`;
-    $("#go").onclick = async () => {
-      try { const r = await api("/api/auth/setup",{body:{password:$("#pw").value}}); saveToken(r.token); hideAuth(); await start(true); }
-      catch(e){ $("#aerr").textContent = e.message; }
-    };
-  } else {
-    m.innerHTML = `<h2>${t("loginTitle")}</h2>
+    $("#go").onclick=async()=>{try{const r=await api("/api/auth/setup",{body:{password:$("#pw").value}});saveToken(r.token);role=r.role||"admin";hideAuth();await start(true);}catch(e){$("#aerr").textContent=e.message;}};
+  }else{
+    m.innerHTML=`${LOGO}<h2>${t("loginTitle")}</h2>
       <input type="password" id="pw" placeholder="${t("password")}" autocomplete="current-password">
       <div class="err-t" id="aerr"></div><button class="b pri" id="go">${t("login")}</button>`;
-    $("#go").onclick = async () => {
-      try { const r = await api("/api/auth/login",{body:{password:$("#pw").value}}); saveToken(r.token); hideAuth(); await start(); }
-      catch(e){ $("#aerr").textContent = e.message === "parola yanlış" ? t("wrongPw") : e.message; }
-    };
-    $("#pw").addEventListener("keydown", e => { if (e.key==="Enter") $("#go").click(); });
+    $("#go").onclick=async()=>{try{const r=await api("/api/auth/login",{body:{password:$("#pw").value}});saveToken(r.token);role=r.role||"admin";hideAuth();await start();}catch(e){$("#aerr").textContent=e.message;}};
+    $("#pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("#go").click();});
   }
 }
-function hideAuth(){ $("#auth").classList.remove("show"); }
+function hideAuth(){$("#auth").classList.remove("show","center");}
 
 /* ---------- sihirbaz ---------- */
-async function wizard() {
-  const m = $("#wizard"); m.classList.add("show");
-  compat = await api("/api/compat");
-  const fixes = {"Pil muafiyeti": () => bridge && bridge.requestBattery(), "Bildirim izni": () => bridge && bridge.requestNotifications()};
-  const rows = compat.checks.map((c,i) => {
-    const ic = c.ok ? `<span class="i ok">✓</span>` : c.critical ? `<span class="i no">✗</span>` : `<span class="i maybe">!</span>`;
-    const fix = !c.ok && fixes[c.name] && bridge ? `<button class="b" data-fix="${i}">${t("fix")}</button>` : "";
-    return `<div class="chk">${ic}<div style="flex:1"><b>${esc(c.name)}</b><br><span style="color:var(--mute);font-size:13px">${esc(c.detail)}</span></div>${fix}</div>`;
-  }).join("");
-  m.innerHTML = `<h2>${t("wizTitle")}</h2><p>${t("wizText")}</p>
-    <div class="card">${rows}</div>
-    <div class="card"><div class="svc"><div class="main"><b>${t("autostart")}</b></div>
-      <label class="sw"><input type="checkbox" id="auto" ${state && state.autostart?"checked":""}><i></i></label></div></div>
-    <div class="card"><p style="margin:0;color:var(--mute);font-size:13px">${t("chargeTip")}</p></div>
-    <div class="row"><button class="b" id="oem">${t("guide")}</button><button class="b" id="refresh">↻</button><button class="b pri" id="fin">${t("done")}</button></div>`;
-  m.querySelectorAll("[data-fix]").forEach(b => b.onclick = () => fixes[compat.checks[+b.dataset.fix].name]());
-  $("#oem").onclick = () => openUrl(compat.oemGuide);
-  $("#refresh").onclick = wizard;
-  $("#auto").onchange = e => api("/api/settings",{body:{autostart:e.target.checked}});
-  $("#fin").onclick = async () => { await api("/api/settings",{body:{wizardDone:true}}); m.classList.remove("show"); refresh(); };
+async function wizard(){
+  const m=$("#wizard");m.classList.add("show");
+  const compat=await api("/api/compat");
+  const fixes={"Pil muafiyeti":()=>bridge&&bridge.requestBattery(),"Bildirim izni":()=>bridge&&bridge.requestNotifications()};
+  const bad=compat.checks.filter(c=>!c.ok),okN=compat.checks.length-bad.length;
+  const rows=bad.map(c=>{
+    const ic=c.critical?`<span class="ic no">✗</span>`:`<span class="ic maybe">!</span>`;
+    const fix=fixes[c.name]&&bridge?`<button class="b" data-fix="${esc(c.name)}">${t("fix")}</button>`:"";
+    return `<div class="chk">${ic}<div style="flex:1"><b>${esc(c.name)}</b><br><span class="sub">${esc(c.detail)}</span></div>${fix}</div>`;}).join("");
+  m.innerHTML=`<div class="scroll"><h2>${t("wizTitle")}</h2><p>${t("wizText")}</p>
+    <div class="card">${rows||`<div class="ok" style="font-weight:600">${t("allOk")}</div>`}${bad.length?`<div class="sub" style="padding-top:6px">${t("checksOk",{n:okN})}</div>`:""}</div>
+    <div class="card"><div class="row" style="justify-content:space-between"><b>${t("autostart")}</b><label class="sw"><input type="checkbox" id="auto" ${state&&state.autostart?"checked":""}><i></i></label></div></div>
+    <div class="card sub">${t("chargeTip")}</div></div>
+    <div class="foot"><button class="b" id="oem">${t("guide")}</button><button class="b" id="refresh">↻</button><button class="b pri" id="fin">${t("done")}</button></div>`;
+  m.querySelectorAll("[data-fix]").forEach(b=>b.onclick=()=>fixes[b.dataset.fix]());
+  $("#oem").onclick=()=>openUrl(compat.oemGuide);$("#refresh").onclick=wizard;
+  $("#auto").onchange=e=>api("/api/settings",{body:{autostart:e.target.checked}});
+  $("#fin").onclick=async()=>{await api("/api/settings",{body:{wizardDone:true}});m.classList.remove("show");refresh();};
 }
 
-/* ---------- sayfalar ---------- */
+/* ---------- ana ---------- */
 function renderHome(){
-  const d = state.device;
-  const ramUsed = d.ramTotalMb - d.ramFreeMb, ramP = ramUsed*100/d.ramTotalMb;
-  const stUsed = d.storageTotalMb - d.storageFreeMb, stP = stUsed*100/d.storageTotalMb;
-  const tp = d.batteryTemp;
-  const u = state.update, upd = u && u.available
-    ? `<div class="card" style="border-color:var(--accent)"><b>${t("updAvail",{v:esc(u.version)})}</b><div class="row"><button class="b pri" data-upd="1">${t("download")}</button></div></div>` : "";
-  $("#p-home").innerHTML = `${upd}
-  <div class="card"><h2>${t("deviceInfo")}</h2>
-    <b>${esc(d.model)}</b><br><span style="color:var(--mute)">Android ${esc(d.android)} · ${esc(d.abi)}</span></div>
-  <div class="grid">
-    <div class="card stat"><span>${t("ram")}</span><b>${gb(ramUsed)}</b><span>/ ${gb(d.ramTotalMb)}</span>${bar(ramP)}</div>
-    <div class="card stat"><span>${t("storage")}</span><b>${gb(stUsed)}</b><span>/ ${gb(d.storageTotalMb)}</span>${bar(stP)}</div>
-    <div class="card stat"><span>${t("battery")}</span><b>${d.batteryPct}%</b><span>${d.charging?t("charging"):""}</span><div class="bar"><i style="width:${Math.max(0,d.batteryPct)}%"></i></div></div>
-    <div class="card stat"><span>${t("temp")}</span><b style="color:${tp>=42?"var(--bad)":tp>=38?"var(--warn)":"inherit"}">${tp>0?tp.toFixed(1)+"°C":"—"}</b><span>${t("battery")}</span></div>
-  </div>
-  <div class="card"><h2>${t("uptime")}</h2><b style="font-size:20px">${fmtUp(d.uptimeSec)}</b></div>
-  <div class="card"><h2>${t("net")}</h2>↓ ${d.rxMb} MB &nbsp; ↑ ${d.txMb} MB</div>
-  <div id="hist"></div>
-  <div class="card"><h2>${t("address")}</h2>${d.ip?`<p style="margin:0 0 6px;color:var(--mute);font-size:13px">${t("lan_note")}</p><b>http://${esc(d.ip)}:${state.panelPort}</b>`:"—"}</div>`;
+  const d=state.device,u=state.update;
+  const ramUsed=d.ramTotalMb-d.ramFreeMb,stUsed=d.storageTotalMb-d.storageFreeMb,tp=d.batteryTemp;
+  const tcol=tp>=42?"var(--bad)":tp>=38?"var(--warn)":"inherit";
+  const upd=u&&u.available?`<div class="card" style="border-color:var(--accent);display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${t("updAvail",{v:esc(u.version)})}</b><button class="b pri" data-upd="1">${t("download")}</button></div>`:"";
+  const url=d.ip?`http://${d.ip}:${state.panelPort}`:null;
+  $("#p-home").innerHTML=`${upd}<div class="tiles">
+    <div class="tile"><div class="k">${t("ram")}</div><div class="v">${gb(ramUsed)} <small>/ ${gb(d.ramTotalMb)} GB</small></div>${bar(ramUsed*100/d.ramTotalMb)}</div>
+    <div class="tile"><div class="k">${t("storage")}</div><div class="v">${gb(stUsed)} <small>/ ${gb(d.storageTotalMb)} GB</small></div>${bar(stUsed*100/d.storageTotalMb)}</div>
+    <div class="tile"><div class="k">${t("battery")}</div><div class="v">${d.charging?"⚡ ":""}${d.batteryPct}% <small style="color:${tcol}">· ${tp>0?tp.toFixed(1)+"°C":"—"}</small></div>${bar(d.batteryPct,true)}</div>
+    <div class="tile"><div class="k">${t("uptime")}</div><div class="v">${fmtUp(d.uptimeSec)}</div><div class="sub" style="margin-top:6px">${esc(d.abi)}</div></div></div>
+  <div class="card" style="margin-top:8px">
+    <div class="kv"><span class="sub">${t("address")}</span>${url&&state.panelLan?`<b data-copy="${esc(url)}">${esc(url)}</b>`:`<b>${state.panelLan?"—":t("lanOff")}</b>`}</div>
+    <div class="kv"><span class="sub">↓ ↑</span><b>${d.rxMb} MB · ${d.txMb} MB</b></div></div>
+  <div class="card" id="hist"></div>${role!=="admin"?`<button class="b" style="width:100%" id="lo">${t("logout")}</button>`:""}`;
   renderHist();
+  const lo=$("#lo");if(lo)lo.onclick=logout;
 }
-$("#p-home").addEventListener("click", e => { if (e.target.closest("[data-upd]") && state.update.url) openUrl(state.update.url); });
+$("#p-home").addEventListener("click",e=>{
+  if(e.target.closest("[data-upd]")&&state.update.url)openUrl(state.update.url);
+  const c=e.target.closest("[data-copy]");if(c){copy(c.dataset.copy);toast(t("copied"));}
+  const ch=e.target.closest("[data-hist]");if(ch){histSel=ch.dataset.hist;renderHist();}
+  const rg=e.target.closest("[data-range]");if(rg){histRange=rg.dataset.range;renderHist(true);}
+});
+let lastHist=null,lastHistRange=null;
+function spark(vals,color,lo,hi){
+  if(vals.length<2)return `<div class="sub" style="padding:30px 0;text-align:center">—</div>`;
+  const w=300,h=84;if(lo===undefined)lo=Math.min(...vals);if(hi===undefined)hi=Math.max(...vals,lo+1);if(hi<=lo)hi=lo+1;
+  const pts=vals.map((v,i)=>(i*w/(vals.length-1)).toFixed(1)+","+(h-4-(Math.min(Math.max(v,lo),hi)-lo)*(h-8)/(hi-lo)).toFixed(1)).join(" ");
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:84px;display:block"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+async function renderHist(force){
+  const el=$("#hist");if(!el)return;
+  if(force||lastHistRange!==histRange||!lastHist){try{lastHist=await api("/api/history?range="+histRange);lastHistRange=histRange;}catch(e){if(!lastHist)return;}}
+  const h=lastHist;
+  const cfg={ram:{v:h.ram,unit:"%",col:"var(--accent)",lo:0,hi:100},temp:{v:h.temp,unit:"°C",col:"var(--warn)",lo:20,hi:50},cpu:{v:h.cpu,unit:"%",col:"var(--accent)",lo:0,hi:Math.max(10,...h.cpu)}}[histSel];
+  const last=cfg.v.length?cfg.v[cfg.v.length-1]:"—";
+  const ranges=[["1h","range1"],["24h","range24"],["7d","range7"],["30d","range30"]];
+  el.innerHTML=`<div class="chips">${["ram","temp","cpu"].map(k=>`<button class="chip ${k===histSel?"on":""}" data-hist="${k}">${t(k)}</button>`).join("")}</div>
+    <div class="chips">${ranges.map(([k,n])=>`<button class="chip ${k===histRange?"on":""}" data-range="${k}">${t(n)}</button>`).join("")}</div>
+    <div class="hv"><span class="sub">${t(histSel)}</span><b>${last}${cfg.unit}</b></div>${spark(cfg.v,cfg.col,cfg.lo,cfg.hi)}`;
+}
 
-function spark(vals, color, lo, hi){
-  if (vals.length < 2) return "";
-  const w = 300, h = 48;
-  if (lo === undefined) lo = Math.min(...vals);
-  if (hi === undefined) hi = Math.max(...vals, lo + 1);
-  if (hi <= lo) hi = lo + 1;
-  const pts = vals.map((v,i) => (i*w/(vals.length-1)).toFixed(1) + "," + (h - (Math.min(Math.max(v,lo),hi)-lo)*h/(hi-lo)).toFixed(1)).join(" ");
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:48px;display:block"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+/* ---------- servisler ---------- */
+function svcMeta(s){
+  if(!s.available)return t("unavailable");
+  if(s.running)return s.healthy?`${s.rssMb} MB · CPU ${s.cpuPct}% · :${s.port}`:t("starting");
+  return s.lastExit?`${t("lastExit")}: ${esc(s.lastExit)}`:t("stopped");
 }
-async function renderHist(){
-  try {
-    const h = await api("/api/history"); const el = $("#hist"); if (!el) return;
-    const last = a => a.length ? a[a.length-1] : "—";
-    const row = (title, vals, unit, color, lo, hi) => `<div style="margin-top:10px"><div style="display:flex;justify-content:space-between"><span style="color:var(--mute);font-size:12px">${title}</span><b>${last(vals)}${unit}</b></div>${spark(vals,color,lo,hi)}</div>`;
-    el.innerHTML = `<div class="card"><h2>${t("histTitle")}</h2>
-      ${row(t("ram"), h.ram, "%", "var(--accent)", 0, 100)}
-      ${row(t("temp"), h.temp, "°C", "var(--warn)", 20, 50)}
-      ${row(t("cpuSvc"), h.cpu, "%", "var(--accent)", 0, Math.max(10, ...h.cpu))}</div>`;
-  } catch(e){}
-}
-
-function svcHost(){ return location.hostname || "127.0.0.1"; }
 function renderSvc(){
-  $("#p-svc").innerHTML = state.services.map(s => {
-    const dot = s.running ? "on" : (s.enabled && s.lastExit ? "err" : "");
-    const meta = s.running ? `pid ${s.pid} · ${s.rssMb} MB · CPU ${s.cpuPct}% · :${s.port}`
-      : s.available ? (s.lastExit ? `${t("lastExit")}: ${esc(s.lastExit)}` : t("stopped")) : t("unavailable");
-    const link = s.running ? `<button class="b" data-open="${s.id}">${t("open")}</button>` : "";
-    return `<div class="card"><div class="svc"><div class="dot ${dot}"></div>
-      <div class="main"><div class="name">${esc(s.name)}${s.experimental?`<span class="tag">${t("experimental")}</span>`:""}</div>
-      <div class="desc">${esc(s.desc)}</div>
-      <div class="meta">${meta}${!s.lan?` · ${t("lanOff")}`:""}</div>
-      <div class="row">${link}${s.running?`<button class="b" data-restart="${s.id}">${t("restart")}</button>`:""}
-        ${s.creds?`<button class="b" data-cred="${s.id}">${lang==="tr"?"Parola":"Password"}</button>`:""}
-        <button class="b" data-log="${s.id}">${t("logs")}</button></div></div>
-      <label class="sw"><input type="checkbox" data-toggle="${s.id}" ${s.enabled?"checked":""} ${s.available?"":"disabled"}><i></i></label>
-    </div></div>`;
+  if(document.activeElement&&document.activeElement.tagName==="SELECT"&&$("#p-svc").contains(document.activeElement))return; // seçim açıkken yeniden çizme
+  const cards=state.services.map(s=>{
+    const dot=s.running?(s.healthy?"on":"start"):(s.enabled&&s.lastExit?"err":"");
+    const open=s.running&&s.healthy&&s.id!=="cloudflared"&&s.lan!==false||(s.running&&s.healthy&&s.id==="syncthing")?`<button class="ib" data-open="${s.id}" title="${t("open")}">${svg("open")}</button>`:"";
+    const rs=s.running?`<button class="ib" data-restart="${s.id}" title="${t("restart")}">${svg("restart")}</button>`:"";
+    const key=s.creds?`<button class="ib" data-cred="${s.id}" title="${t("creds")}">${svg("key")}</button>`:"";
+    let extra="";
+    if(s.id==="cloudflared"){
+      extra=`<div class="ds" style="white-space:normal">${s.publicUrl?`${t("publicUrl")}: <b data-copy="${esc(s.publicUrl)}">${esc(s.publicUrl)}</b>`:""}</div>
+        <div class="bt"><span class="sub">${t("tunnelTarget")}</span><select data-tunnel style="flex:1;min-width:120px;padding:5px 8px">${state.tunnelTargets.map(x=>`<option value="${x}" ${x===state.tunnelTarget?"selected":""}>${x}</option>`).join("")}</select></div>`;
+    }
+    return `<div class="sv ${openSvc.has(s.id)?"open":""}" data-card="${s.id}">
+      <div class="top"><div class="dot ${dot}"></div><div class="nm">${esc(s.name)}${s.experimental?`<span class="tag">${t("experimental")}</span>`:""}</div>
+        <label class="sw"><input type="checkbox" data-toggle="${s.id}" ${s.enabled?"checked":""} ${s.available?"":"disabled"}><i></i></label></div>
+      <div class="ds">${esc(s.desc)}</div>
+      <div class="bt"><span class="meta">${svcMeta(s)}${!s.lan?` · ${t("lanOff")}`:""}</span>${open}${rs}${key}<button class="ib" data-log="${s.id}" title="${t("logs")}">${svg("log")}</button></div>${extra}
+      ${openSvc.has(s.id)?`<div class="ds sub" style="margin-top:4px">${t("license")}: ${esc(s.license||"—")} · ${t("ministry")} ${s.minRamMb} MB · ${t("rec")} ${s.recommendedRamMb} MB · ${t("disk")} ~${s.diskMb} MB</div>`:""}</div>`;
   }).join("");
+  $("#p-svc").innerHTML=cards+`<button class="b" style="width:100%;margin-top:4px" data-log="_events">${t("events")}</button>`;
 }
-$("#p-svc").addEventListener("change", async e => {
-  const id = e.target.dataset.toggle; if (!id) return;
-  await api(`/api/service/${id}/${e.target.checked?"start":"stop"}`, {body:{}}); setTimeout(refresh, 800);
+$("#p-svc").addEventListener("change",async e=>{
+  if(e.target.dataset.tunnel!==undefined){try{await api("/api/settings",{body:{tunnelTarget:e.target.value}});toast(t("saved"));setTimeout(refresh,800);}catch(x){toast(x.message,true);}return;}
+  const id=e.target.dataset.toggle;if(!id)return;
+  try{await api(`/api/service/${id}/${e.target.checked?"start":"stop"}`,{body:{}});}catch(x){toast(x.message,true);}
+  setTimeout(refresh,800);
 });
-$("#p-svc").addEventListener("click", async e => {
-  const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.open){ const s = state.services.find(x=>x.id===b.dataset.open); openUrl(`http://${svcHost()}:${s.port}/`); }
-  if (b.dataset.cred){
-    const c = await api(`/api/service/${b.dataset.cred}/credentials`); copy(c.password);
-    const d = document.createElement("div");
-    d.style.cssText = "position:fixed;left:12px;right:12px;bottom:80px;z-index:50;background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:12px;word-break:break-all";
-    d.textContent = (lang==="tr"?"Kullanıcı: ":"User: ") + c.user + "  ·  " + (lang==="tr"?"Parola: ":"Password: ") + c.password + (lang==="tr"?"  (kopyalandı)":"  (copied)");
-    document.body.appendChild(d); setTimeout(() => d.remove(), 20000); return;
+$("#p-svc").addEventListener("click",async e=>{
+  const c=e.target.closest("[data-copy]");if(c){copy(c.dataset.copy);toast(t("copied"));return;}
+  const b=e.target.closest("button");
+  if(b){
+    if(b.dataset.open){const s=state.services.find(x=>x.id===b.dataset.open);openUrl(`http://${location.hostname||"127.0.0.1"}:${s.port}/`);}
+    if(b.dataset.restart){b.disabled=true;try{await api(`/api/service/${b.dataset.restart}/restart`,{body:{}});}catch(x){toast(x.message,true);}setTimeout(refresh,1500);}
+    if(b.dataset.log)openLog(b.dataset.log==="_events"?null:b.dataset.log);
+    if(b.dataset.cred){try{const c=await api(`/api/service/${b.dataset.cred}/credentials`);copy(c.password);toast(`${t("user_")}: ${c.user} · ${t("pass_")}: ${c.password} (${t("copied")})`,false,20000);}catch(x){toast(x.message,true);}}
+    return;
   }
-  if (b.dataset.restart){ b.disabled = true; await api(`/api/service/${b.dataset.restart}/restart`,{body:{}}); setTimeout(refresh,1500); }
-  if (b.dataset.log){ logSel = b.dataset.log; goPage(3); loadLog(); }
+  if(e.target.closest(".sw")||e.target.closest("select"))return;
+  const card=e.target.closest("[data-card]");
+  if(card){const id=card.dataset.card;openSvc.has(id)?openSvc.delete(id):openSvc.add(id);renderSvc();}
 });
 
-async function loadLog(){
-  const opts = ['<option value="_events">PocketLab</option>'].concat(state.services.map(s=>`<option value="${s.id}" ${s.id===logSel?"selected":""}>${esc(s.name)}</option>`)).join("");
-  if (!$("#logsel")) $("#p-log").innerHTML = `<div class="card"><select id="logsel">${opts}</select><pre id="logbox"></pre></div>`;
-  const sel = logSel || "_events"; $("#logsel").value = sel;
-  const r = sel === "_events" ? await api("/api/events") : await api(`/api/service/${sel}/log`);
-  $("#logbox").textContent = r.lines.length ? r.lines.join("\n") : t("noLog");
+/* ---------- günlük ---------- */
+function openLog(id){
+  logSel=id;const ov=$("#logview");
+  ov.innerHTML=`<div class="ovtop"><button class="ib" id="lv-back" title="${t("back")}">${svg("back")}</button>
+    <select id="lv-sel"><option value="_events">${t("events")}</option>${state.services.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div><pre class="tout" id="lv-box"></pre>`;
+  $("#lv-sel").value=id||"_events";
+  $("#lv-back").onclick=()=>history.back();
+  $("#lv-sel").onchange=e=>{logSel=e.target.value==="_events"?null:e.target.value;loadLog(true);};
+  ov.classList.add("show");history.pushState({log:1},"");loadLog(true);
 }
-$("#p-log").addEventListener("change", e => { if (e.target.id==="logsel"){ logSel = e.target.value==="_events"?null:e.target.value; loadLog(); }});
-
-async function renderSet(){
-  compat = await api("/api/compat");
-  const rows = compat.checks.map(c => `<div class="chk"><span class="i ${c.ok?"ok":c.critical?"no":"maybe"}">${c.ok?"✓":c.critical?"✗":"!"}</span>
-    <div><b>${esc(c.name)}</b><br><span style="color:var(--mute);font-size:13px">${esc(c.detail)}</span></div></div>`).join("");
-  $("#p-set").innerHTML = `
-  <div class="card"><h2>${t("compat")}</h2><p style="margin:0 0 8px"><b>${esc(compat.verdict)}</b></p>${rows}
-    <div class="row"><button class="b" id="s-wiz">${t("wizardAgain")}</button><button class="b" id="s-oem">${t("guide")}</button></div></div>
-  <div class="card"><div class="svc"><div class="main"><b>${t("autostart")}</b></div>
-    <label class="sw"><input type="checkbox" id="s-auto" ${state.autostart?"checked":""}><i></i></label></div></div>
-  <div class="card"><h2>${t("changePw")}</h2>
-    <input type="password" id="s-pw" placeholder="${t("newPw")}" autocomplete="new-password"><div class="err-t" id="s-err"></div>
-    <button class="b" id="s-save">${t("save")}</button></div>
-  <div class="card"><div class="row" style="margin:0"><button class="b" id="s-copy">${t("report")}</button><button class="b" id="s-share">${t("share")}</button></div></div>`;
-  $("#s-wiz").onclick = wizard; $("#s-oem").onclick = () => openUrl(compat.oemGuide);
-  $("#s-auto").onchange = e => api("/api/settings",{body:{autostart:e.target.checked}});
-  $("#s-save").onclick = async () => {
-    try { const r = await api("/api/auth/password",{body:{password:$("#s-pw").value}}); saveToken(r.token); $("#s-pw").value=""; $("#s-err").textContent=t("saved"); }
-    catch(e){ $("#s-err").textContent = e.message; }
-  };
-  $("#s-copy").onclick = async () => { const r = await api("/api/report"); copy(r.report); $("#s-copy").textContent = t("copied"); };
-  $("#s-share").onclick = async () => { const r = await api("/api/report"); openUrl(r.issueUrl); };
-  await renderExtra();
+window.addEventListener("popstate",()=>$("#logview").classList.remove("show"));
+async function loadLog(force){
+  const box=$("#lv-box");if(!box||!$("#logview").classList.contains("show"))return;
+  const near=box.scrollHeight-box.scrollTop-box.clientHeight<40;
+  const r=logSel?await api(`/api/service/${logSel}/log`):await api("/api/events");
+  box.textContent=r.lines.length?r.lines.join("\n"):t("noLog");
+  if(force||near)box.scrollTop=box.scrollHeight;
 }
 
-async function renderExtra(){
-  const a = await api("/api/alerts"), c = a.config, f = state.files;
-  const hist = a.history.slice(0,5).map(x => `<div class="chk"><div><span style="color:var(--mute);font-size:12px">${new Date(x.time).toLocaleTimeString()}</span><br>${esc(x.text)}</div></div>`).join("")
-    || `<div style="color:var(--mute);font-size:13px">${t("noAlerts")}</div>`;
-  const el = document.createElement("div");
-  el.innerHTML = `
-  <div class="card"><h2>${t("alerts")}</h2>
-    <div class="svc"><div class="main"><b>${t("alertsOn")}</b></div><label class="sw"><input type="checkbox" id="a-en" ${c.enabled?"checked":""}><i></i></label></div>
-    <p style="color:var(--mute);font-size:13px;margin:8px 0 0">${t("heatNote")}</p>
-    <label class="l">${t("tempLimit")}</label><input type="number" id="a-temp" min="35" max="60" value="${c.tempLimit}">
-    <label class="l">${t("lowBat")}</label><input type="number" id="a-low" min="5" max="50" value="${c.lowBattery}">
-    <label class="l">${t("ntfyTopic")}</label><input type="text" id="a-topic" value="${esc(c.ntfyTopic)}" autocapitalize="off" autocomplete="off">
-    <label class="l">${t("ntfyServer")}</label><input type="text" id="a-server" value="${esc(c.ntfyServer)}" autocapitalize="off" autocomplete="off">
-    <div class="err-t" id="a-err"></div>
-    <div class="row" style="margin-top:0"><button class="b pri" id="a-save">${t("save")}</button><button class="b" id="a-test">${t("test")}</button></div>
-    <div style="margin-top:12px">${hist}</div></div>
-  <div class="card"><h2>${t("filesAccess")}</h2>
-    ${f.sharedSupported ? `<div class="svc"><div class="main"><b>${t("sharedRoot")}</b><div class="desc">${t("sharedHelp")}</div></div>
-      <label class="sw"><input type="checkbox" id="f-sh" ${f.sharedOn?"checked":""}><i></i></label></div>
-      ${f.sharedOn && !f.sharedGranted ? `<div class="row"><button class="b pri" id="f-perm">${t("grantAccess")}</button></div>` : ""}`
-      : `<p style="margin:0;color:var(--mute);font-size:13px">${t("sharedUnsupported")}</p>`}
-    <div class="desc" style="margin-top:8px;word-break:break-all">${t("currentRoot")}: ${esc(f.root)}</div></div>
-  <div class="card"><div class="svc"><div class="main"><b>${t("updCheck")}</b>
-    <div class="desc">v${esc(state.update.current)} · ${t("updNote")}</div></div>
-    <label class="sw"><input type="checkbox" id="u-ch" ${state.update.enabled?"checked":""}><i></i></label></div></div>
-  <div class="card"><h2>${t("backup")}</h2><p style="margin:0 0 10px;color:var(--mute);font-size:13px">${t("backupText")}</p>
-    <button class="b" id="bk">${t("backupBtn")}</button></div>`;
-  $("#p-set").appendChild(el);
-  $("#a-save").onclick = async () => {
-    try {
-      await api("/api/alerts/config",{body:{enabled:$("#a-en").checked,tempLimit:+$("#a-temp").value,lowBattery:+$("#a-low").value,
-        ntfyTopic:$("#a-topic").value,ntfyServer:$("#a-server").value}});
-      $("#a-err").style.color="var(--accent)"; $("#a-err").textContent=t("saved");
-    } catch(e){ $("#a-err").style.color=""; $("#a-err").textContent=e.message; }
-  };
-  $("#a-test").onclick = async () => { await api("/api/alerts/test",{body:{}}); };
-  if ($("#f-sh")) $("#f-sh").onchange = async e => {
-    await api("/api/settings",{body:{fbShared:e.target.checked}});
-    if (e.target.checked && !state.files.sharedGranted && bridge) bridge.requestAllFiles();
-    setTimeout(renderSet, 2000);
-  };
-  if ($("#f-perm")) $("#f-perm").onclick = () => bridge && bridge.requestAllFiles();
-  $("#u-ch").onchange = e => api("/api/settings",{body:{updateCheck:e.target.checked}});
-  $("#bk").onclick = async () => {
-    const r = await api("/api/backup/ticket",{body:{}});
-    const u = location.origin + "/api/backup/share.zip?ticket=" + r.ticket;
-    if (bridge) bridge.openUrl(u); else location.href = u;
-  };
+/* ---------- telefonlar ---------- */
+const PEER_KEY="pl_peers";
+const loadPeers=()=>{try{return JSON.parse(localStorage.getItem(PEER_KEY)||"[]");}catch(e){return [];}};
+const savePeers=a=>{try{localStorage.setItem(PEER_KEY,JSON.stringify(a));}catch(e){}};
+function normBase(addr){addr=addr.trim().replace(/\/+$/,"");if(!/^https?:\/\//i.test(addr))addr="http://"+addr;if(!/^https?:\/\/[^\/]+:\d+$/i.test(addr))addr+=":8765";return /^https?:\/\/[A-Za-z0-9._-]+:\d+$/.test(addr)?addr:null;}
+async function peerFetch(p,path,body){
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),4000);
+  try{const h={"Content-Type":"application/json"};if(p.token)h["x-token"]=p.token;
+    const r=await fetch(p.base+path,{method:body?"POST":"GET",headers:h,body:body?JSON.stringify(body):undefined,signal:ctl.signal});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===401?"auth":(j.error||r.status));return j;}
+  finally{clearTimeout(to);}
 }
-
-/* ---------- çoklu telefon ---------- */
-const PEER_KEY = "pl_peers";
-function loadPeers(){ try { return JSON.parse(localStorage.getItem(PEER_KEY)||"[]"); } catch(e){ return []; } }
-function savePeers(a){ try { localStorage.setItem(PEER_KEY, JSON.stringify(a)); } catch(e){} }
-function normBase(addr){
-  addr = addr.trim().replace(/\/+$/,"");
-  if (!/^https?:\/\//i.test(addr)) addr = "http://" + addr;
-  if (!/^https?:\/\/[^\/]+:\d+$/i.test(addr)) addr += ":8765";
-  return /^https?:\/\/[A-Za-z0-9._-]+:\d+$/.test(addr) ? addr : null;
-}
-async function peerFetch(p, path, body){
-  const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 4000);
-  try {
-    const h = {"Content-Type":"application/json"}; if (p.token) h["x-token"] = p.token;
-    const r = await fetch(p.base + path, {method: body?"POST":"GET", headers:h, body: body?JSON.stringify(body):undefined, signal: ctl.signal});
-    const j = await r.json().catch(()=>({}));
-    if (!r.ok) throw new Error(r.status===401 ? "auth" : (j.error||r.status));
-    return j;
-  } finally { clearTimeout(to); }
+let peersBuilt=false;
+function buildPeers(){
+  $("#p-peers").innerHTML=`<div id="peer-list"></div><button class="b" id="p-add" style="width:100%">+ ${t("addPhone")}</button>
+    <div class="card" id="peer-form" style="display:none;margin-top:8px">
+      <label class="l" style="margin-top:0">${t("phoneName")}</label><input type="text" id="pn" autocomplete="off">
+      <label class="l">${t("phoneAddr")}</label><input type="text" id="pa" autocapitalize="off" autocomplete="off">
+      <label class="l">${t("phonePw")}</label><input type="password" id="pp" autocomplete="off">
+      <div class="err-t" id="pe"></div><button class="b pri" id="padd">${t("add")}</button></div>`;
+  $("#p-add").onclick=()=>{const f=$("#peer-form");f.style.display=f.style.display==="none"?"block":"none";};
+  $("#padd").onclick=async()=>{
+    const base=normBase($("#pa").value);const name=$("#pn").value.trim()||$("#pa").value.trim();
+    if(!base){$("#pe").textContent="?";return;}
+    try{const r=await peerFetch({base},"/api/auth/login",{password:$("#pp").value});
+      const a=loadPeers();a.push({name,base,token:r.token});savePeers(a);
+      $("#pn").value=$("#pa").value=$("#pp").value="";$("#pe").textContent="";$("#peer-form").style.display="none";renderPeers();}
+    catch(e){$("#pe").textContent=e.message==="auth"?t("relogin"):t("unreachable");}
+  };
+  $("#peer-list").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=loadPeers();
+    if(b.dataset.popen)openUrl(a[+b.dataset.popen].base+"/");
+    if(b.dataset.prem){a.splice(+b.dataset.prem,1);savePeers(a);renderPeers();}});
+  peersBuilt=true;
 }
 async function renderPeers(){
-  const peers = loadPeers();
-  if (!peers.length) { $("#peer-list").innerHTML = `<div class="card"><p style="margin:0;color:var(--mute)">${t("peerHelp")}</p></div>`; return; }
-  const cards = await Promise.all(peers.map(async (p,i) => {
-    try {
-      const st = await peerFetch(p, "/api/state"); const d = st.device;
-      const run = st.services.filter(s=>s.running).length;
-      const ramP = Math.round((d.ramTotalMb-d.ramFreeMb)*100/d.ramTotalMb);
-      return `<div class="card"><div class="svc"><div class="dot on"></div><div class="main"><div class="name">${esc(p.name)}</div>
-        <div class="desc">${esc(d.model)}</div>
-        <div class="mini"><span>${t("ram")} ${ramP}%</span><span>${t("battery")} ${d.batteryPct}%${d.charging?" ⚡":""}</span><span>${d.batteryTemp>0?d.batteryTemp.toFixed(1)+"°C":""}</span>
-        <span>${run}/${st.services.length} ${t("svcRunning")}</span><span>${fmtUp(d.uptimeSec)}</span></div>
-        <div class="row"><button class="b" data-popen="${i}">${t("open")}</button><button class="b dang" data-prem="${i}">${t("remove")}</button></div></div></div></div>`;
-    } catch(e){
-      const msg = e.message === "auth" ? t("relogin") : t("unreachable");
-      return `<div class="card"><div class="svc"><div class="dot err"></div><div class="main"><div class="name">${esc(p.name)}</div>
-        <div class="desc">${esc(p.base)} · ${msg}</div>
-        <div class="row"><button class="b dang" data-prem="${i}">${t("remove")}</button></div></div></div></div>`;
-    }
+  if(!peersBuilt)buildPeers();
+  const peers=loadPeers();
+  if(!peers.length){$("#peer-list").innerHTML=`<div class="card sub">${t("peerHelp")}</div>`;return;}
+  const cards=await Promise.all(peers.map(async(p,i)=>{
+    try{const st=await peerFetch(p,"/api/state");const d=st.device;const run=st.services.filter(s=>s.running).length;const ramP=Math.round((d.ramTotalMb-d.ramFreeMb)*100/d.ramTotalMb);
+      return `<div class="sv"><div class="top"><div class="dot on"></div><div class="nm">${esc(p.name)}</div><button class="ib" data-popen="${i}" title="${t("open")}">${svg("open")}</button></div>
+        <div class="ds">${esc(d.model)}</div><div class="bt"><span class="meta">${t("ram")} ${ramP}% · ${t("battery")} ${d.batteryPct}%${d.charging?" ⚡":""}${d.batteryTemp>0?" · "+d.batteryTemp.toFixed(1)+"°C":""} · ${run}/${st.services.length} ${t("svcRunning")} · ${fmtUp(d.uptimeSec)}</span>
+        <button class="b sm dang" data-prem="${i}">${t("remove")}</button></div></div>`;
+    }catch(e){const msg=e.message==="auth"?t("relogin"):t("unreachable");
+      return `<div class="sv"><div class="top"><div class="dot err"></div><div class="nm">${esc(p.name)}</div></div><div class="ds">${esc(p.base)} · ${msg}</div>
+        <div class="bt"><span class="meta"></span><button class="b sm dang" data-prem="${i}">${t("remove")}</button></div></div>`;}
   }));
-  $("#peer-list").innerHTML = cards.join("");
+  $("#peer-list").innerHTML=cards.join("");
 }
-$("#peer-form").innerHTML = `<div class="card"><h2>${t("addPhone")}</h2>
-  <label class="l">${t("phoneName")}</label><input type="text" id="pn" autocomplete="off">
-  <label class="l">${t("phoneAddr")}</label><input type="text" id="pa" autocapitalize="off" autocomplete="off">
-  <label class="l">${t("phonePw")}</label><input type="password" id="pp" autocomplete="off">
-  <div class="err-t" id="pe"></div><button class="b pri" id="padd">${t("add")}</button></div>`;
-$("#padd").onclick = async () => {
-  const base = normBase($("#pa").value); const name = $("#pn").value.trim() || $("#pa").value.trim();
-  if (!base) { $("#pe").textContent = "?"; return; }
-  try {
-    const r = await peerFetch({base}, "/api/auth/login", {password: $("#pp").value});
-    const a = loadPeers(); a.push({name, base, token: r.token}); savePeers(a);
-    $("#pn").value = $("#pa").value = $("#pp").value = ""; $("#pe").textContent = ""; renderPeers();
-  } catch(e){ $("#pe").textContent = e.message === "auth" || e.message === "parola yanlış" ? t("wrongPw") : t("unreachable"); }
-};
-$("#peer-list").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  const a = loadPeers();
-  if (b.dataset.popen) openUrl(a[+b.dataset.popen].base + "/");
-  if (b.dataset.prem) { a.splice(+b.dataset.prem, 1); savePeers(a); renderPeers(); }
-});
 
-/* ---------- terminal ---------- */
-const term = {cwd:"", hist:[], hi:0};
+/* ---------- terminal: tüm sayfa ---------- */
+const term={cwd:"",hist:[],hi:0,built:false};
 function renderTerm(){
-  if (!state.local) { $("#p-term").innerHTML = `<div class="card"><p style="margin:0;color:var(--mute)">${t("termLocal")}</p></div>`; return; }
-  if ($("#tout")) return;
-  $("#p-term").innerHTML = `<div class="card"><pre id="tout" style="max-height:55vh;min-height:30vh">${esc(t("termHint"))}</pre>
-    <div style="display:flex;gap:6px;margin-top:8px"><input type="text" id="tin" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="$">
-    <button class="b pri" id="trun">▶</button></div>
-    <div class="row"><button class="b" id="tup">↑</button><button class="b" id="tclr">${t("clear")}</button></div></div>`;
-  $("#trun").onclick = runTerm;
-  $("#tin").addEventListener("keydown", e => { if (e.key === "Enter") runTerm(); });
-  $("#tup").onclick = () => { if (term.hist.length) { term.hi = Math.max(0, term.hi-1); $("#tin").value = term.hist[term.hi]; } };
-  $("#tclr").onclick = () => { $("#tout").textContent = ""; };
+  const el=$("#p-term");
+  if(!state.local){el.innerHTML=`<div class="card sub">${t("termLocal")}</div>`;term.built=false;return;}
+  if(term.built)return;
+  el.innerHTML=`<pre class="tout" id="tout">${esc(t("termHint"))}\n</pre>
+    <div class="tchips">${["ls","df -h","pwd"].map(c=>`<button class="chip" data-cmd="${c}">${c}</button>`).join("")}</div>
+    <div class="tbar"><button class="ib" id="tup" title="↑">↑</button><button class="ib" id="tclr" title="${t("clear")}">⌫</button>
+      <input type="text" id="tin" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="$"><button class="b pri" id="trun">▶</button></div>`;
+  $("#trun").onclick=()=>runTerm();
+  $("#tin").addEventListener("keydown",e=>{if(e.key==="Enter")runTerm();});
+  $("#tup").onclick=()=>{if(term.hist.length){term.hi=Math.max(0,term.hi-1);$("#tin").value=term.hist[term.hi];}};
+  $("#tclr").onclick=()=>{$("#tout").textContent="";};
+  el.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>runTerm(b.dataset.cmd));
+  term.built=true;
 }
-async function runTerm(){
-  const inp = $("#tin"), out = $("#tout"), cmd = inp.value.trim(); if (!cmd) return;
-  inp.value = ""; term.hist.push(cmd); term.hi = term.hist.length;
-  out.textContent += "\n$ " + cmd + "\n";
-  try {
-    const r = await api("/api/term", {body:{cmd, cwd: term.cwd}});
-    term.cwd = r.cwd;
-    out.textContent += r.output + (r.timedOut ? "\n[30 sn zaman aşımı]" : "") + (r.code ? "\n[çıkış: " + r.code + "]" : "") + "\n" + r.cwd + "\n";
-  } catch(e){ out.textContent += "HATA: " + e.message + "\n"; }
-  out.scrollTop = out.scrollHeight;
+async function runTerm(preset){
+  const inp=$("#tin"),out=$("#tout"),cmd=(preset||inp.value).trim();if(!cmd)return;
+  if(!preset)inp.value="";
+  term.hist.push(cmd);term.hi=term.hist.length;out.textContent+="$ "+cmd+"\n";
+  try{const r=await api("/api/term",{body:{cmd,cwd:term.cwd}});term.cwd=r.cwd;
+    out.textContent+=r.output+(r.timedOut?"\n[30 sn zaman aşımı]":"")+(r.code?"\n[çıkış: "+r.code+"]":"")+"\n"+r.cwd+"\n\n";}
+  catch(e){out.textContent+="HATA: "+e.message+"\n\n";}
+  out.scrollTop=out.scrollHeight;
 }
+
+/* ---------- ayarlar ---------- */
+const sec=(id,title,sm,body)=>`<details id="d-${id}"><summary><span>${title}</span><span class="sm">${sm||""}</span></summary><div class="body" id="b-${id}">${body||""}</div></details>`;
+const line=x=>`<div class="chk"><span class="ic ${x.ok?"ok":x.critical?"no":"maybe"}">${x.ok?"✓":x.critical?"✗":"!"}</span><div><b>${esc(x.name)}</b><br><span class="sub">${esc(x.detail)}</span></div></div>`;
+async function buildSet(){
+  setBuilt=true;
+  const [compat,a]=await Promise.all([api("/api/compat"),api("/api/alerts")]);
+  const bad=compat.checks.filter(x=>!x.ok),okN=compat.checks.length-bad.length;
+  const c=a.config,f=state.files,u=state.update,d=state.device;
+  const hist=a.history.slice(0,5).map(x=>`<div class="chk"><div><span class="sub">${new Date(x.time).toLocaleTimeString()}</span><br>${esc(x.text)}</div></div>`).join("")||`<div class="sub">${t("noAlerts")}</div>`;
+  $("#p-set").innerHTML=
+  sec("compat",t("compat"),bad.length?`<span style="color:var(--warn)">${t("issues",{n:bad.length})}</span>`:t("okShort"),
+    `${bad.map(line).join("")}<div class="sub" style="padding:6px 0">${t("checksOk",{n:okN})}</div>
+     <div id="allchk" style="display:none">${compat.checks.filter(x=>x.ok).map(line).join("")}</div>
+     <div class="row"><button class="b" id="s-all">${t("allChecks")}</button><button class="b" id="s-wiz">${t("wizardAgain")}</button><button class="b" id="s-oem">${t("guide")}</button></div>
+     <div class="sub" style="margin-top:10px">${t("selftestHelp")}</div><div class="row" style="margin-top:6px"><button class="b" id="s-self">${t("selftest")}</button></div><div id="selfout"></div>`)+
+  sec("general",t("general"),"",
+    `<div class="kv"><span>${t("autostart")}</span><label class="sw"><input type="checkbox" id="s-auto" ${state.autostart?"checked":""}><i></i></label></div>
+     <div class="kv"><span>${t("updCheck")}<br><span class="sub">${t("updNote")}</span></span><label class="sw"><input type="checkbox" id="u-ch" ${u.enabled?"checked":""}><i></i></label></div>
+     <div class="row" style="margin-top:8px"><button class="b" id="s-copy">${t("report")}</button><button class="b" id="s-share">${t("share")}</button></div>`)+
+  sec("net",t("network"),"",`<div id="netbody" class="sub">…</div>`)+
+  sec("sec",t("security"),"",`<div id="secbody" class="sub">…</div>`)+
+  sec("bk",t("backups"),"",`<div id="bkbody" class="sub">…</div>`)+
+  sec("alerts",t("alerts"),c.enabled?"●":"○",
+    `<div class="kv"><b>${t("alertsOn")}</b><label class="sw"><input type="checkbox" id="a-en" ${c.enabled?"checked":""}><i></i></label></div><div class="sub">${t("heatNote")}</div>
+     <label class="l">${t("tempLimit")}</label><input type="number" id="a-temp" min="35" max="60" value="${c.tempLimit}">
+     <label class="l">${t("lowBat")}</label><input type="number" id="a-low" min="5" max="50" value="${c.lowBattery}">
+     <label class="l">${t("ntfyTopic")}</label><input type="text" id="a-topic" value="${esc(c.ntfyTopic)}" autocapitalize="off" autocomplete="off">
+     <label class="l">${t("ntfyServer")}</label><input type="text" id="a-server" value="${esc(c.ntfyServer)}" autocapitalize="off" autocomplete="off">
+     <div class="err-t" id="a-err"></div><div class="row"><button class="b pri" id="a-save">${t("save")}</button><button class="b" id="a-test">${t("test")}</button></div><div style="margin-top:10px">${hist}</div>`)+
+  sec("files",t("filesAccess"),"",
+    `${f.sharedSupported?`<div class="kv"><span><b>${t("sharedRoot")}</b><br><span class="sub">${t("sharedHelp")}</span></span><label class="sw"><input type="checkbox" id="f-sh" ${f.sharedOn?"checked":""}><i></i></label></div>
+      ${f.sharedOn&&!f.sharedGranted?`<div class="row"><button class="b pri" id="f-perm">${t("grantAccess")}</button></div>`:""}`:`<div class="sub">${t("sharedUnsupported")}</div>`}
+     <div class="sub" style="margin-top:8px;word-break:break-all">${t("currentRoot")}: ${esc(f.root)}</div>`)+
+  sec("about",t("about"),"",
+    `<div class="kv"><span class="sub">${t("device")}</span><b>${esc(d.model)}</b></div><div class="kv"><span class="sub">Android</span><b>${esc(d.android)}</b></div>
+     <div class="kv"><span class="sub">ABI</span><b>${esc(d.abi)}</b></div><div class="kv"><span class="sub">${t("ram")}</span><b>${gb(d.ramTotalMb)} GB</b></div>
+     <div class="kv"><span class="sub">${t("version")}</span><b>${esc(u.current)}</b></div>
+     <div class="row" style="margin-top:8px"><button class="b" id="s-logout">${t("logout")}</button></div>`);
+  $("#s-all").onclick=()=>{const x=$("#allchk");x.style.display=x.style.display==="none"?"block":"none";};
+  $("#s-wiz").onclick=wizard;$("#s-oem").onclick=()=>openUrl(compat.oemGuide);
+  $("#s-self").onclick=async()=>{const b=$("#s-self");b.disabled=true;$("#selfout").innerHTML=`<div class="sub" style="padding-top:6px">${t("running")}</div>`;
+    try{const r=await api("/api/selftest");$("#selfout").innerHTML=r.results.map(x=>line({ok:x.ok,critical:true,name:x.id,detail:x.detail})).join("");}catch(e){$("#selfout").textContent=e.message;}b.disabled=false;};
+  $("#s-auto").onchange=e=>api("/api/settings",{body:{autostart:e.target.checked}});
+  $("#u-ch").onchange=e=>api("/api/settings",{body:{updateCheck:e.target.checked}});
+  $("#s-copy").onclick=async()=>{const r=await api("/api/report");copy(r.report);toast(t("copied"));};
+  $("#s-share").onclick=async()=>{const r=await api("/api/report");openUrl(r.issueUrl);};
+  $("#s-logout").onclick=logout;
+  $("#a-save").onclick=async()=>{try{await api("/api/alerts/config",{body:{enabled:$("#a-en").checked,tempLimit:+$("#a-temp").value,lowBattery:+$("#a-low").value,ntfyTopic:$("#a-topic").value,ntfyServer:$("#a-server").value}});
+    $("#a-err").className="err-t ok";$("#a-err").textContent=t("saved");}catch(e){$("#a-err").className="err-t";$("#a-err").textContent=e.message;}};
+  $("#a-test").onclick=()=>api("/api/alerts/test",{body:{}});
+  if($("#f-sh"))$("#f-sh").onchange=async e=>{await api("/api/settings",{body:{fbShared:e.target.checked}});if(e.target.checked&&!state.files.sharedGranted&&bridge)bridge.requestAllFiles();setTimeout(()=>{setBuilt=false;buildSet();},2000);};
+  if($("#f-perm"))$("#f-perm").onclick=()=>bridge&&bridge.requestAllFiles();
+  // ağır bölümler açılınca yüklenir
+  $("#d-net").addEventListener("toggle",e=>{if(e.target.open)loadNet();});
+  $("#d-sec").addEventListener("toggle",e=>{if(e.target.open)loadSec();});
+  $("#d-bk").addEventListener("toggle",e=>{if(e.target.open)loadBk();});
+}
+async function loadNet(){
+  const n=await api("/api/network");const st={listening:t("listening"),free:t("free"),conflict:t("conflict"),starting:t("starting"),down:"—"};
+  $("#netbody").innerHTML=`<div class="kv"><span class="sub">${t("netType")}</span><b>${esc(n.type)}${n.metered?" (metered)":""}</b></div>
+    <div class="kv"><span class="sub">${t("internet")}</span><b class="${n.internet?"ok":"no"}">${n.internet?t("yes"):t("no")}</b></div>
+    <div class="kv"><span class="sub">${t("gateway")}</span><b>${n.gateway?esc(n.gateway):"—"}</b></div>
+    <div class="kv"><span class="sub">${t("dns")}</span><b>${n.dns.length?esc(n.dns.join(", ")):"—"}</b></div>
+    ${n.addresses.map(a=>`<div class="kv"><span class="sub">${esc(a.iface)}</span><b>${esc(a.ip)}</b></div>`).join("")}
+    <div class="sub" style="margin-top:8px">${t("ports")}</div>
+    ${n.ports.map(p=>`<div class="kv"><span>${p.port} · ${esc(p.name)}</span><b class="${p.state==="conflict"?"no":p.state==="listening"?"ok":""}">${st[p.state]||p.state}</b></div>`).join("")}`;
+}
+async function loadSec(){
+  const [tls,ss]=await Promise.all([api("/api/tls"),api("/api/sessions")]);
+  const ipb=state.device.ip;
+  $("#secbody").innerHTML=`
+    <div class="kv"><span><b>${t("panelLan")}</b><br><span class="sub">${t("panelLanHelp")}</span></span><label class="sw"><input type="checkbox" id="x-lan" ${state.panelLan?"":"checked"}><i></i></label></div>
+    <div class="kv"><span><b>${t("https")}</b><br><span class="sub">${t("httpsHelp")}</span></span><label class="sw"><input type="checkbox" id="x-tls" ${tls.enabled?"checked":""}><i></i></label></div>
+    ${tls.up?`<div class="sub" style="margin-top:6px">${t("httpsPort")}: <b>https://${esc(ipb||"…")}:${tls.port}</b></div><div class="sub" style="margin-top:6px">${t("fingerprint")}</div><div class="mono" data-copy="${esc(tls.fingerprint)}">${esc(tls.fingerprint)}</div>`:""}
+    <div class="sub" style="margin:14px 0 4px"><b>${t("sessions")}</b></div>
+    ${ss.sessions.map(x=>`<div class="chk"><div style="flex:1"><b>${t(x.role)}</b>${x.current?` <span class="ok">· ${t("current")}</span>`:""}<br><span class="sub">${esc(x.label)} · ${esc(x.ip)} · ${t("lastSeen")} ${fmtTime(x.lastSeen)}</span></div>
+      ${x.current?"":`<button class="b sm dang" data-rev="${x.id}">${t("revoke")}</button>`}</div>`).join("")}
+    ${ss.sessions.length>1?`<div class="row" style="margin-top:8px"><button class="b" id="x-revo">${t("revokeOthers")}</button></div>`:""}
+    <div class="sub" style="margin:14px 0 4px"><b>${t("userAcct")}</b> · ${state.userEnabled?`<span class="ok">${t("yes")}</span>`:t("off")}</div><div class="sub">${t("userHelp")}</div>
+    <label class="l">${t("userPw")}</label><input type="password" id="x-upw" autocomplete="new-password">
+    <div class="row" style="margin-top:6px"><button class="b" id="x-uset">${t("userSet")}</button><button class="b" id="x-uoff">${t("userOff")}</button></div>
+    <div class="sub" style="margin:14px 0 4px"><b>${t("pwSection")}</b></div>
+    <label class="l" style="margin-top:0">${t("newPw")}</label><input type="password" id="x-pw" autocomplete="new-password">
+    <div class="err-t" id="x-err"></div><button class="b" id="x-save">${t("save")}</button>`;
+  const msg=(ok,m)=>{$("#x-err").className="err-t"+(ok?" ok":"");$("#x-err").textContent=m;};
+  $("#x-lan").onchange=async e=>{try{await api("/api/settings",{body:{panelLan:!e.target.checked}});toast(t("saved"));}catch(x){toast(x.message,true);}};
+  $("#x-tls").onchange=async e=>{try{await api("/api/settings",{body:{httpsPanel:e.target.checked}});toast(t("saved"));setTimeout(()=>{refresh();loadSec();},2500);}catch(x){toast(x.message,true);}};
+  $("#secbody").onclick=async e=>{
+    const c=e.target.closest("[data-copy]");if(c){copy(c.dataset.copy);toast(t("copied"));}
+    const r=e.target.closest("[data-rev]");if(r){await api("/api/sessions/revoke",{body:{id:r.dataset.rev}});loadSec();}
+  };
+  if($("#x-revo"))$("#x-revo").onclick=async()=>{await api("/api/sessions/revoke-others",{body:{}});loadSec();};
+  $("#x-uset").onclick=async()=>{try{await api("/api/auth/user-password",{body:{password:$("#x-upw").value}});msg(true,t("saved"));await refresh();loadSec();}catch(e){msg(false,e.message);}};
+  $("#x-uoff").onclick=async()=>{await api("/api/auth/user-password",{body:{password:""}});await refresh();loadSec();};
+  $("#x-save").onclick=async()=>{try{const r=await api("/api/auth/password",{body:{password:$("#x-pw").value}});saveToken(r.token);$("#x-pw").value="";msg(true,t("saved"));loadSec();}catch(e){msg(false,e.message);}};
+}
+let bkPoll=null;
+async function loadBk(){
+  const [r,cf]=await Promise.all([api("/api/backups"),api("/api/backups/config")]);
+  const stt=r.status||{};
+  const running=stt.state==="running";
+  $("#bkbody").innerHTML=`
+    <label class="l" style="margin-top:0">${t("backupPwOpt")}</label><input type="password" id="k-pw" autocomplete="new-password">
+    <div class="row" style="margin-top:8px"><button class="b pri" id="k-new" ${running?"disabled":""}>${t("backupNow")}</button></div>
+    <div class="err-t ${stt.state==="error"?"":"ok"}" id="k-st">${stt.state==="running"?esc(stt.op)+" "+t("running"):stt.message?esc(stt.op+": "+stt.message):""}</div>
+    ${r.backups.length?r.backups.map(b=>`<div class="chk" style="align-items:flex-start"><div style="flex:1;min-width:0"><b style="word-break:break-all">${esc(b.name)}</b><br>
+      <span class="sub">${fmtSize(b.size)} · ${fmtTime(b.time)} · ${b.encrypted?t("bkEnc"):t("bkPlain")}${b.where==="share"?" · "+t("bkIn"):""}</span>
+      <div class="row" style="margin-top:6px"><button class="b sm" data-v="${esc(b.name)}" data-e="${b.encrypted?1:0}">${t("verify")}</button><button class="b sm" data-r="${esc(b.name)}" data-e="${b.encrypted?1:0}">${t("restore")}</button>
+      <button class="b sm" data-d="${esc(b.name)}">${t("downloadBk")}</button>${cf.davUrl?`<button class="b sm" data-u="${esc(b.name)}">${t("upload")}</button>`:""}${b.where==="backups"?`<button class="b sm dang" data-x="${esc(b.name)}">${t("delete")}</button>`:""}</div></div></div>`).join(""):`<div class="sub">${t("backupEmpty")}</div>`}
+    <div class="sub" style="margin-top:6px">${t("bkHelp")}</div>
+    <div class="sub" style="margin:14px 0 4px"><b>${t("schedule")}</b></div>
+    <div class="row"><select id="k-sch" style="flex:1">${["off","daily","weekly"].map(v=>`<option value="${v}" ${cf.schedule===v?"selected":""}>${t(v)}</option>`).join("")}</select>
+      <input type="number" id="k-keep" min="1" max="50" value="${cf.keep}" style="width:80px" title="${t("keep")}"></div>
+    <label class="l">${t("bkSchedPw")} ${cf.hasPassword?"✓":""}</label><input type="password" id="k-spw" placeholder="${t("bkSchedPwHelp")}" autocomplete="new-password">
+    <div class="sub" style="margin:12px 0 4px"><b>${t("dav")}</b></div>
+    <input type="text" id="k-url" value="${esc(cf.davUrl)}" placeholder="${t("davUrl")}" autocapitalize="off" autocomplete="off">
+    <div class="row" style="margin-top:6px"><input type="text" id="k-us" value="${esc(cf.davUser)}" placeholder="${t("davUser")}" autocapitalize="off" autocomplete="off" style="flex:1"><input type="password" id="k-dp" placeholder="${t("davPw")}${cf.hasDavPassword?" ✓":""}" autocomplete="new-password" style="flex:1"></div>
+    <div class="err-t" id="k-err"></div><button class="b" id="k-save">${t("save")}</button>`;
+  const err=(ok,m)=>{$("#k-err").className="err-t"+(ok?" ok":"");$("#k-err").textContent=m;};
+  const go=async(path,body)=>{try{await api(path,{body});}catch(e){toast(e.message,true);}pollBk();};
+  $("#k-new").onclick=()=>go("/api/backups/create",{password:$("#k-pw").value});
+  $("#k-save").onclick=async()=>{const b={schedule:$("#k-sch").value,keep:+$("#k-keep").value,davUrl:$("#k-url").value,davUser:$("#k-us").value};
+    if($("#k-spw").value)b.password=$("#k-spw").value;if($("#k-dp").value)b.davPassword=$("#k-dp").value;
+    try{await api("/api/backups/config",{body:b});err(true,t("saved"));}catch(e){err(false,e.message);}};
+  $("#bkbody").onclick=async e=>{
+    const b=e.target.closest("button[data-v],button[data-r],button[data-d],button[data-u],button[data-x]");if(!b)return;
+    if(b.dataset.d){const tk=await api("/api/backup/ticket",{body:{}});const url=location.origin+"/api/backups/download?ticket="+tk.ticket+"&name="+encodeURIComponent(b.dataset.d);if(bridge)bridge.openUrl(url);else location.href=url;return;}
+    if(b.dataset.u)return go("/api/backups/upload",{name:b.dataset.u});
+    if(b.dataset.x){if(await ask({title:t("delete"),text:b.dataset.x,ok:t("delete"),danger:true}))return go("/api/backups/delete",{name:b.dataset.x}).then(loadBk);return;}
+    const name=b.dataset.v||b.dataset.r,enc=b.dataset.e==="1",isR=!!b.dataset.r;
+    const pw=await ask({title:isR?t("restore"):t("verify"),text:isR?t("confirmRestore"):(enc?t("askPw"):""),input:enc?t("askPw"):null,ok:isR?t("restore"):t("verify"),danger:isR});
+    if(pw===null)return;
+    go(isR?"/api/backups/restore":"/api/backups/verify",{name,password:typeof pw==="string"?pw:""});
+  };
+  if(running)pollBk();
+}
+function pollBk(){clearTimeout(bkPoll);bkPoll=setTimeout(async()=>{
+  const d=$("#d-bk");if(!d||!d.open)return;
+  try{const r=await api("/api/backups");if(r.status&&r.status.state==="running")pollBk();else loadBk();}catch(e){}
+},1500);}
 
 /* ---------- döngü ---------- */
-let timer = null, setRendered = false;
 async function refresh(){
-  try {
-    state = await api("/api/state");
-    $("#hdr").textContent = state.device.model;
-    renderHome(); renderSvc();
-    if (page === 3) loadLog();
-    if (page === 2) renderPeers();
-    if (page === 5) renderTerm();
-    if (page === 4 && !setRendered) { setRendered = true; renderSet(); }
-    if (page !== 4) setRendered = false;
-  } catch(e){ if (e.message !== "auth") $("#hdr").textContent = t("net_err"); }
+  try{
+    state=await api("/api/state");role=state.role||role;
+    const k=tabs[page];
+    if(k==="home")renderHome();
+    if(k==="svc")renderSvc();
+    if(k==="peers")renderPeers();
+    if(k==="term")renderTerm();
+    if(k==="set"&&!setBuilt)buildSet();
+    loadLog();
+  }catch(e){if(e.message!=="auth")console.warn(t("net_err"));}
 }
 async function start(first){
-  await refresh();
-  if (!state) return;
-  if (first || !state.wizardDone) wizard();
-  clearInterval(timer); timer = setInterval(refresh, 3000);
+  try{state=await api("/api/state");}catch(e){return;}
+  role=state.role||role;buildNav();
+  if(tabs.length&&!tabs.includes(["home","svc","peers","term","set"][page]))page=0;
+  renderHome();renderSvc();
+  if(role==="admin"&&(first||!state.wizardDone))wizard();
+  clearInterval(timer);timer=setInterval(refresh,3000);
 }
 showAuth();
 </script>
