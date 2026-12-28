@@ -15,17 +15,17 @@ One APK, no root, no terminal. The phone itself is the server; no PC needed.
 <p>
 <img src="docs/screenshots/01-ana.jpg" width="19%" alt="Ana">
 <img src="docs/screenshots/02-servisler.jpg" width="19%" alt="Servisler">
-<img src="docs/screenshots/05-terminal.jpg" width="19%" alt="Terminal">
-<img src="docs/screenshots/09-ayar-yedek.jpg" width="19%" alt="Yedekler">
-<img src="docs/screenshots/08-ayar-guvenlik.jpg" width="19%" alt="Güvenlik">
+<img src="docs/screenshots/03-servis-detay.jpg" width="19%" alt="Servis ayrıntısı">
+<img src="docs/screenshots/04-terminal.jpg" width="19%" alt="Terminal">
+<img src="docs/screenshots/05-ayarlar.jpg" width="19%" alt="Ayarlar">
 </p>
 <p>
-<img src="docs/screenshots/10-ayar-ag.jpg" width="19%" alt="Ağ">
-<img src="docs/screenshots/07-ayar-uyumluluk-ozte.jpg" width="19%" alt="Öz test">
-<img src="docs/screenshots/13-ana-acik-tema.jpg" width="19%" alt="Açık tema">
-<img src="docs/screenshots/11-sihirbaz.jpg" width="19%" alt="Sihirbaz">
-<img src="docs/screenshots/15-normal-kullanici.jpg" width="19%" alt="Normal kullanıcı">
+<img src="docs/screenshots/06-yedek.jpg" width="19%" alt="Yedekler">
+<img src="docs/screenshots/07-guvenlik.jpg" width="19%" alt="Güvenlik">
+<img src="docs/screenshots/08-acik-tema.jpg" width="19%" alt="Açık tema">
+<img src="docs/screenshots/09-sihirbaz.jpg" width="19%" alt="Sihirbaz">
 </p>
+<p><img src="docs/screenshots/10-tablet.jpg" width="60%" alt="Tablet / geniş ekran"></p>
 
 > Görüntüler gerçek panel arayüzünün örnek verilerle çizilmiş halidir (cihazdan alınmış ekran görüntüsü değildir).
 > Screenshots render the real panel UI with sample data, not captures from a device.

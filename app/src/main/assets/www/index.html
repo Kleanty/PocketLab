@@ -6,97 +6,213 @@
 <meta name="color-scheme" content="dark light">
 <title>PocketLab</title>
 <style>
-:root{--bg:#0f1115;--card:#181b22;--line:#262b35;--text:#e8eaf0;--mute:#8b93a4;--accent:#4cc38a;--warn:#e8a33d;--bad:#e5594f;--btn:#232834}
-@media (prefers-color-scheme: light){:root{--bg:#f4f5f8;--card:#fff;--line:#e1e4ea;--text:#161a22;--mute:#657085;--btn:#eceef3}}
+:root{color-scheme:dark;--bg:#131415;--s1:#1b1d1f;--s2:#242729;--line:#2e3236;--text:#ecebe6;--mute:#9da0a5;--acc:#6cc4f0;--acc-ink:#05212f;--acc-soft:rgba(108,196,240,.15);
+--ok:#46d17c;--ok-soft:rgba(70,209,124,.16);--warn:#f0b03a;--warn-soft:rgba(240,176,58,.16);--bad:#ef5b4f;--bad-soft:rgba(239,91,79,.16);
+--accent:var(--acc);--card:var(--s1);--btn:var(--s2);--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#f1f0ec;--s1:#fff;--s2:#f4f3ef;--line:#dedcd5;--text:#1a1b1d;--mute:#5d6065;--acc:#0a6fa8;--acc-ink:#fff;--acc-soft:rgba(10,111,168,.10);
+--ok:#1c8f48;--ok-soft:rgba(28,143,72,.12);--warn:#a86800;--warn-soft:rgba(168,104,0,.12);--bad:#c93a2f;--bad-soft:rgba(201,58,47,.10)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,Roboto,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3,p{margin:0}
 #app{display:flex;flex-direction:column;height:100%}
 #pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #pages::-webkit-scrollbar{display:none}
-.page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:10px 12px 14px}
-.page.term{display:flex;flex-direction:column;overflow:hidden;padding:8px 10px}
-nav{display:flex;border-top:1px solid var(--line);background:var(--card)}
+.page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:8px 16px 20px}
+.page.term{display:flex;flex-direction:column;overflow:hidden;padding:8px 12px}
+.ph{padding:14px 2px 14px}
+.ph h1{font-size:26px;line-height:1.15;font-weight:650;letter-spacing:-.01em}
+.ph .sub{margin-top:3px}
+nav{display:flex;background:var(--s1);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 body.kbd nav{display:none}
-nav button{flex:1;background:none;border:0;color:var(--mute);padding:7px 2px 6px;font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
-nav button.on{color:var(--accent);font-weight:600}
-svg.i{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
-nav svg.i{width:22px;height:22px;stroke-width:1.8}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
-.card:first-child{margin-top:0}
-.sub{color:var(--mute);font-size:12px}
+nav button{flex:1;background:none;border:0;color:var(--mute);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:56px;padding:0}
+nav .pill{width:60px;height:30px;border-radius:15px;display:grid;place-items:center;transition:background .18s}
+nav button.on{color:var(--text);font-weight:600}
+nav button.on .pill{background:var(--acc-soft);color:var(--acc)}
+svg.i{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9;width:22px;height:22px;flex:none}
+.sub{color:var(--mute);font-size:13px}
+.mono{font-family:var(--mono);font-size:12px;word-break:break-all}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;min-width:0}
-.tile .k{color:var(--mute);font-size:11px}
-.tile .v{font-weight:700;font-size:15px;margin-top:1px;white-space:nowrap}
-.tile .v small{font-weight:400;color:var(--mute);font-size:12px}
-.bar{height:5px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--accent)}
-.bar i.warn{background:var(--warn)}.bar i.bad{background:var(--bad)}
-.kv{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}
+/* kartlar: yalnızca gerçekten gruplanan içerik kutulanır */
+.card{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.card:first-child{margin-top:0}
+/* ana: ön panel */
+.hero{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.hero .hd{display:flex;align-items:center;gap:12px}
+.hero .led{width:14px;height:14px}
+.hero h2{font-size:20px;font-weight:650;line-height:1.2}
+.hero .sub{margin-top:2px}
+.plate{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:14px;min-height:48px;padding:0 14px;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--text);text-align:left}
+.plate .mono{font-size:14px;word-break:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plate svg{color:var(--mute)}
+.plate.off{color:var(--mute);justify-content:flex-start}
+.attn{background:var(--s1);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+.attn .it{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}
+.attn .it:first-child{border-top:0}
+.attn .ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--warn-soft);color:var(--warn);flex:none}
+.attn .tx{flex:1;min-width:0}.attn .tx b{display:block;font-weight:600}
+.banner{display:flex;align-items:center;gap:12px;justify-content:space-between;background:var(--acc-soft);border:1px solid var(--acc);border-radius:14px;padding:10px 14px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tile{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.tile .k{color:var(--mute);font-size:13px}
+.tile .v{font-weight:650;font-size:20px;margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tile .v small{font-weight:400;color:var(--mute);font-size:13px}
+.meter{display:grid;grid-template-columns:repeat(20,1fr);gap:2px;height:10px;margin-top:12px}
+.meter i{background:var(--line);border-radius:2px}
+.meter i.f{background:var(--ok)}
+.meter.warn i.f{background:var(--warn)}.meter.bad i.f{background:var(--bad)}
+.meter.cool i.f{background:var(--acc)}
+/* durum LED'i */
+.led,.dot{width:10px;height:10px;border-radius:50%;background:#70757b;flex:none;display:inline-block}
+.led.on,.dot.on{background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.led.start,.dot.start{background:var(--warn);box-shadow:0 0 0 3px var(--warn-soft);animation:blink 1.1s ease-in-out infinite}
+.led.err,.dot.err{background:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
+.led.idle{background:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+@keyframes blink{50%{opacity:.35}}
+/* grafik */
+.chart .hv{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 4px}
+.chart .hv b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:650}
+.plot{position:relative}
+.plot .ax{position:absolute;left:2px;font:11px var(--mono);color:var(--mute)}
+.seg{display:flex;background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;margin-bottom:8px}
+.seg button{flex:1;border:0;background:none;color:var(--mute);min-height:36px;border-radius:9px;font-size:13px;font-weight:500}
+.seg button.on{background:var(--s1);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.skel{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--line),var(--s2),var(--line));background-size:200% 100%;animation:sh 1.3s linear infinite;margin:10px 0}
+.skel.s{width:60%}
+@keyframes sh{to{background-position:-200% 0}}
+/* servis rafı */
+.rack{background:var(--s1);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.rrow{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px 12px 16px;min-height:68px;border-top:1px solid var(--line);cursor:pointer}
+.rrow:first-child{border-top:0}
+.rrow::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:transparent}
+.rrow.run::before{background:var(--ok)}.rrow.start::before{background:var(--warn)}.rrow.err::before{background:var(--bad)}
+.rrow:active{background:var(--s2)}
+.ico{width:42px;height:42px;border-radius:12px;background:var(--s2);display:grid;place-items:center;color:var(--mute);flex:none}
+.rrow.run .ico,.sheet-p .ico.on{color:var(--acc);background:var(--acc-soft)}
+.rrow .mid{flex:1;min-width:0}
+.rrow .nm{font-weight:600;display:flex;align-items:center;gap:8px;min-width:0}
+.rrow .nm span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.rrow .nm .port{margin-left:auto}
+.meta .exp{color:var(--warn);flex:none}
+.rrow .meta{font-size:13px;color:var(--mute);margin-top:2px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.port{font:12px var(--mono);border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--mute);flex:none}
+.tag{font-size:11px;border:1px solid var(--warn);color:var(--warn);border-radius:6px;padding:0 6px;font-weight:500;flex:none}
+.foot-act{margin-top:12px}
+/* altta açılan sayfa */
+#sheet{position:fixed;inset:0;z-index:35;display:none}
+#sheet.show{display:block}
+#sheet .scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .2s}
+#sheet.in .scrim{opacity:1}
+.sheet-p{position:absolute;left:0;right:0;bottom:0;max-width:600px;margin:0 auto;max-height:90%;overflow-y:auto;background:var(--s1);border-radius:22px 22px 0 0;padding:8px 18px calc(22px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+#sheet.in .sheet-p{transform:none}
+.grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 14px}
+.sh-head{display:flex;align-items:center;gap:12px}
+.sh-head h2{font-size:20px;font-weight:650;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sh-head .mid{flex:1;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.stats div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stats b{display:block;font-size:18px;font-variant-numeric:tabular-nums;font-weight:650}
+.sheet-p .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sheet-p .acts .b{flex-direction:column;gap:4px;padding:8px 4px;min-height:60px;font-size:13px}
+.sheet-p .grp{margin-top:16px}
+.cred{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.cred:first-child{border-top:0}.cred .sub{width:92px;flex:none}.cred .mono{flex:1;font-size:14px}
+/* butonlar */
+.b{min-height:44px;padding:0 16px;border-radius:12px;background:var(--s2);border:1px solid var(--line);color:var(--text);font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.b.pri{background:var(--acc);color:var(--acc-ink);border-color:transparent;font-weight:600}
+.b.sm{min-height:36px;padding:0 12px;font-size:13px}
+.b.dang{color:var(--bad)}
+.b.block{width:100%}
+.b:active{filter:brightness(.9)}.b:disabled{opacity:.45}
+.ib{width:44px;height:44px;border-radius:12px;background:var(--s2);border:1px solid var(--line);color:var(--text);display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}
+.ib.flat{background:none;border-color:transparent}
+.ib svg.i{width:20px;height:20px}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{opacity:0;width:100%;height:100%;position:absolute;margin:0;z-index:2;cursor:pointer}
+.sw i{position:absolute;inset:0;background:var(--s2);border:2px solid var(--mute);border-radius:16px;transition:.16s}
+.sw i::after{content:"";position:absolute;width:12px;height:12px;left:6px;top:6px;background:var(--mute);border-radius:50%;transition:.16s}
+.sw input:checked + i{background:var(--acc);border-color:var(--acc)}
+.sw input:checked + i::after{left:26px;width:20px;height:20px;top:2px;background:var(--acc-ink)}
+.sw input:disabled + i{opacity:.4}
+.sw input:focus-visible + i{outline:2px solid var(--acc);outline-offset:2px}
+.chip{background:var(--s2);border:1px solid var(--line);color:var(--mute);border-radius:16px;min-height:36px;padding:0 14px;font-size:13px}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;min-height:40px}
 .kv b{font-weight:600;text-align:right;word-break:break-all}
-.chips{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
-.chip{background:var(--btn);border:1px solid var(--line);color:var(--mute);border-radius:14px;padding:3px 11px;font:inherit;font-size:12px}
-.chip.on{background:var(--accent);color:#08140e;border-color:transparent;font-weight:600}
-.hv{display:flex;justify-content:space-between;align-items:baseline}.hv b{font-size:18px}
-.sv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:8px 0}
-.sv:first-child{margin-top:0}
-.sv .top{display:flex;align-items:center;gap:8px}
-.sv .nm{font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sv .ds{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 0 18px}
-.sv.open .ds{white-space:normal}
-.sv .bt{display:flex;align-items:center;gap:6px;margin:6px 0 0 18px;flex-wrap:wrap}
-.sv .meta{flex:1;color:var(--mute);font-size:11px;min-width:80px}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
-.dot.on{background:var(--accent)}.dot.err{background:var(--bad)}.dot.start{background:var(--warn)}
-.tag{font-size:10px;border:1px solid var(--warn);color:var(--warn);border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:1px;font-weight:400}
-.ib{width:32px;height:28px;border-radius:8px;background:var(--btn);border:1px solid var(--line);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;flex:none;font:inherit}
-.ib svg.i{width:15px;height:15px}
-button.b{background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font:inherit;font-size:13px}
-button.b.sm{padding:4px 9px;font-size:12px}
-button.b.pri{background:var(--accent);color:#08140e;border-color:transparent;font-weight:600}
-button.b.dang{color:var(--bad)}
-button.b:disabled{opacity:.5}
-.sw{position:relative;width:40px;height:24px;flex:none}
-.sw input{opacity:0;width:100%;height:100%;position:absolute;margin:0;z-index:2}
-.sw i{position:absolute;inset:0;background:var(--line);border-radius:12px;transition:.15s}
-.sw i::after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
-.sw input:checked + i{background:var(--accent)}.sw input:checked + i::after{left:19px}
-.chk{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:center}
-.chk:last-child{border:0}.chk .ic{width:16px;flex:none;font-weight:700}
-.ok{color:var(--accent)}.no{color:var(--bad)}.maybe{color:var(--warn)}
-select,input[type=password],input[type=text],input[type=number]{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit}
-label.l{display:block;color:var(--mute);font-size:12px;margin:8px 0 3px}
-.err-t{min-height:1.2em;font-size:12px;margin:6px 0;color:var(--bad)}.err-t.ok{color:var(--accent)}
-details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0}
-details:first-child{margin-top:0}
-summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:11px 12px;font-weight:600;cursor:pointer}
+.chk{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.chk:last-child{border:0}
+.chk .ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.ic.ok{background:var(--ok-soft)}.ic.no{background:var(--bad-soft)}.ic.maybe{background:var(--warn-soft)}
+.ok{color:var(--ok)}.no{color:var(--bad)}.maybe{color:var(--warn)}
+select,input[type=password],input[type=text],input[type=number]{width:100%;min-height:46px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit}
+select:focus,input:focus{outline:2px solid var(--acc);outline-offset:0;border-color:transparent}
+label.l{display:block;color:var(--mute);font-size:13px;margin:12px 0 4px}
+.err-t{min-height:1.3em;font-size:13px;margin:6px 0;color:var(--bad)}.err-t.ok{color:var(--ok)}
+.empty{text-align:center;padding:36px 20px;color:var(--mute)}
+.empty .ico{margin:0 auto 12px;width:56px;height:56px;border-radius:50%}
+.empty .ico svg{width:26px;height:26px}
+.empty p{max-width:34ch;margin:0 auto 16px}
+/* eşler (diğer telefonlar) */
+.sv{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.sv .top{display:flex;align-items:center;gap:10px}
+.sv .nm{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv .ds{color:var(--mute);font-size:13px;margin:2px 0 0 20px}
+.sv .bt{display:flex;align-items:center;gap:8px;margin:8px 0 0 20px;flex-wrap:wrap}
+.sv .meta{flex:1;color:var(--mute);font-size:13px;min-width:100px}
+/* ayarlar: gruplu liste, tam ekran alt sayfa */
+.group{background:var(--s1);border:1px solid var(--line);border-radius:16px;margin:0 0 14px;overflow:hidden}
+.group details{border-top:1px solid var(--line)}.group details:first-child{border-top:0}
+summary{list-style:none;display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:60px;cursor:pointer}
 summary::-webkit-details-marker{display:none}
-summary .sm{color:var(--mute);font-weight:400;font-size:12px;margin-left:auto}
-summary::after{content:"›";color:var(--mute);margin-left:8px;transition:transform .15s;font-size:18px;line-height:1}
-details[open] summary::after{transform:rotate(90deg)}
-details .body{padding:0 12px 12px}
-.tout{flex:1;min-height:0;overflow-y:auto;margin:0;padding:8px 4px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
-.tbar{display:flex;gap:6px;align-items:center;padding-top:6px}
-.tbar input{flex:1;min-width:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
-.tchips{display:flex;gap:6px;padding-top:6px}
-.overlay{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;flex-direction:column;padding:8px 10px}
+summary .si{width:38px;height:38px;border-radius:11px;background:var(--s2);display:grid;place-items:center;color:var(--acc);flex:none}
+summary .st{font-weight:600;flex:1}
+summary .sm{color:var(--mute);font-size:13px}
+summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-top:2px solid var(--mute);transform:rotate(45deg);margin:0 4px 0 2px;flex:none}
+details[open]{position:fixed;inset:0;z-index:25;background:var(--bg);overflow-y:auto;border:0}
+details[open] summary{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);min-height:60px}
+details[open] summary .si,details[open] summary .sm{display:none}
+details[open] summary::after{display:none}
+details[open] summary::before{content:"";width:10px;height:10px;border-left:2px solid var(--text);border-bottom:2px solid var(--text);transform:rotate(45deg);margin:0 10px 0 8px;flex:none}
+details[open] summary .st{font-size:18px}
+details .body{padding:16px;max-width:640px;margin:0 auto;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+/* terminal */
+.tout{flex:1;min-height:0;overflow-y:auto;margin:0;padding:8px 4px;font:12.5px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.tbar{display:flex;gap:8px;align-items:center;padding-top:8px}
+.tbar input{flex:1;min-width:0;font-family:var(--mono);font-size:14px}
+.tchips{display:flex;gap:8px;padding-top:8px}
+.overlay{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column;padding:8px 12px}
 .overlay.show{display:flex}
-.ovtop{display:flex;gap:8px;align-items:center;margin-bottom:6px}.ovtop select{flex:1}
-.modal{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column;padding:20px 18px 14px}
-.modal.show{display:flex}.modal.center{justify-content:center}
-.modal h2{font-size:20px;margin:0 0 6px}.modal p{color:var(--mute);margin:0 0 12px}
+.ovtop{display:flex;gap:8px;align-items:center;margin-bottom:8px}.ovtop select{flex:1}
+.modal{position:fixed;inset:0;background:var(--bg);z-index:40;display:none;flex-direction:column;padding:24px 20px 16px}
+.modal.show{display:flex}.modal.center{justify-content:center;max-width:480px;margin:0 auto;width:100%}
+.modal h2{font-size:26px;font-weight:650;margin:0 0 8px}.modal p{color:var(--mute);margin:0 0 16px}
 .modal .scroll{flex:1;min-height:0;overflow-y:auto}
-.modal .foot{display:flex;gap:8px;padding-top:10px}.modal .foot .pri{flex:1}
-.logo{width:72px;height:72px;margin:0 auto 18px;display:block}
-#dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:none;align-items:center;justify-content:center;padding:20px}
+.modal .foot{display:flex;gap:8px;padding-top:12px}.modal .foot .pri{flex:1}
+.modal.center .b.pri{width:100%;margin-top:6px}
+.logo{width:76px;height:76px;margin:0 0 20px;display:block;border-radius:20px}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:none;align-items:center;justify-content:center;padding:20px}
 #dlg.show{display:flex}
-#dlg .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;width:100%;max-width:380px}
-#dlg h3{margin:0 0 6px;font-size:16px}#dlg p{margin:0 0 10px;color:var(--mute)}
-#dlg .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
-#toast{position:fixed;left:12px;right:12px;bottom:76px;z-index:50;display:none;background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:11px 12px;word-break:break-word}
-#toast.err{border-color:var(--bad)}#toast.show{display:block}
-.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;word-break:break-all}
+#dlg .box{background:var(--s1);border:1px solid var(--line);border-radius:22px;padding:20px;width:100%;max-width:400px}
+#dlg h3{margin:0 0 8px;font-size:18px}#dlg p{margin:0 0 12px;color:var(--mute)}
+#dlg .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:none;margin:0 auto;max-width:520px;background:var(--text);color:var(--bg);border-radius:12px;padding:13px 16px;word-break:break-word;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#toast.err{background:var(--bad);color:#fff}#toast.show{display:block}
+/* geniş ekran, tablet ve yatay telefon: yan ray */
+@media (min-width:840px),(max-height:520px) and (orientation:landscape){
+  #app{flex-direction:row}
+  nav{order:-1;flex-direction:column;width:88px;border-top:0;border-right:1px solid var(--line);padding:12px 0;gap:6px;justify-content:flex-start;overflow-y:auto}
+  nav button{min-height:62px;flex:none}
+  #pages{display:block;overflow:hidden}
+  .page{display:none;height:100%;padding:12px max(20px,calc((100% - 1040px)/2)) 28px}
+  .page.cur{display:block}.page.term.cur{display:flex}
+  .tiles{grid-template-columns:repeat(4,1fr)}
+  .rack{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:none;border:0;overflow:visible}
+  .rack .rrow{background:var(--s1);border:1px solid var(--line);border-radius:16px}
+  #toast{bottom:24px}
+  .sheet-p{bottom:50%;transform:translateY(50%) scale(.96);border-radius:22px;opacity:0;max-height:86%;transition:transform .2s,opacity .2s}
+  #sheet.in .sheet-p{transform:translateY(50%);opacity:1}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -106,7 +222,8 @@ details .body{padding:0 12px 12px}
   <section class="page" id="p-peers"></section>
   <section class="page term" id="p-term"></section>
   <section class="page" id="p-set"></section>
-</div><nav id="nav"></nav></div>
+</div><nav id="nav" aria-label="PocketLab"></nav></div>
+<div id="sheet" aria-hidden="true"></div>
 <div class="overlay" id="logview"></div>
 <div class="modal" id="auth"></div>
 <div class="modal" id="wizard"></div>
@@ -148,7 +265,11 @@ devHelp:"Cihazı, ağı, güvenliği, yedeği, depolamayı ve her servisi gerçe
 unreachable:"ulaşılamıyor",relogin:"oturum süresi doldu",peerHelp:"Aynı ağdaki başka bir PocketLab telefonunu ekleyip buradan izle.",svcRunning:"servis çalışıyor",
 termLocal:"Güvenlik için terminal yalnızca telefondaki uygulamadan kullanılabilir.",termHint:"Komut yaz (tek seferlik, etkileşimsiz). Örnek: ls, df -h",clear:"Temizle",noLog:"(henüz günlük yok)",
 creds:"Parola",user_:"Kullanıcı",pass_:"Parola",range1:"1 sa",range24:"24 sa",range7:"7 gün",range30:"30 gün",
-ministry:"Minimum RAM",rec:"Önerilen RAM",disk:"Disk",license:"Lisans"},
+ministry:"Minimum RAM",rec:"Önerilen RAM",disk:"Disk",license:"Lisans",heroOk:"Sunucu çalışıyor",heroFail:"Bir serviste hata var",heroHot:"Telefon ısındı",heroLow:"Pil azalıyor",heroIdle:"Sunucu hazır",heroSvc:"{n}/{m} servis çalışıyor",heroNone:"Açık servis yok",heroUp:"{v} açık",
+attention:"Dikkat gerekenler",st_running:"Çalışıyor",st_starting:"Başlıyor",st_failed:"Hata",st_stopped:"Kapalı",svcCount:"{n}/{m} çalışıyor",svcEmpty:"Henüz servis yok",
+sheetOn:"Servis açık",showCreds:"Giriş bilgilerini göster",credUser:"Kullanıcı adı",credPass:"Parola",access:"Erişim",accessLan:"Ağdaki cihazlar",accessLocal:"Yalnızca bu telefon",
+requires:"Gerekenler",close:"Kapat",noPeers:"Henüz telefon yok",memory:"Bellek",port:"Port",source:"Kaynak",updateBtn:"İndir",sheetNone:"yok",
+peersSub:"Aynı ağdaki PocketLab telefonları",termHintShort:"Terminal",coolTemp:"Sıcaklık"},
 en:{home:"Home",svc:"Services",peers:"Phones",term:"Terminal",set:"Settings",
 ram:"RAM",storage:"Storage",battery:"Battery",temp:"Temp",uptime:"Uptime",cpu:"CPU",address:"Address",copied:"Copied",
 updAvail:"New version available: {v}",download:"Download",open:"Open",restart:"Restart",logs:"Logs",events:"PocketLab events",back:"Back",
@@ -182,7 +303,11 @@ devHelp:"Runs the device, network, security, backup, storage and every service f
 unreachable:"unreachable",relogin:"session expired",peerHelp:"Add another PocketLab phone on the same network and monitor it from here.",svcRunning:"services running",
 termLocal:"For safety, the terminal is only available inside the app on the phone itself.",termHint:"Type a command (one-shot, non-interactive). Examples: ls, df -h",clear:"Clear",noLog:"(no logs yet)",
 creds:"Password",user_:"User",pass_:"Password",range1:"1 h",range24:"24 h",range7:"7 d",range30:"30 d",
-ministry:"Min RAM",rec:"Recommended RAM",disk:"Disk",license:"License"}};
+ministry:"Min RAM",rec:"Recommended RAM",disk:"Disk",license:"License",heroOk:"Server is running",heroFail:"A service has failed",heroHot:"Phone is hot",heroLow:"Battery is low",heroIdle:"Server is ready",heroSvc:"{n}/{m} services running",heroNone:"No services on",heroUp:"up {v}",
+attention:"Needs attention",st_running:"Running",st_starting:"Starting",st_failed:"Failed",st_stopped:"Off",svcCount:"{n}/{m} running",svcEmpty:"No services yet",
+sheetOn:"Service on",showCreds:"Show login details",credUser:"Username",credPass:"Password",access:"Access",accessLan:"Devices on your network",accessLocal:"This phone only",
+requires:"Requires",close:"Close",noPeers:"No phones yet",memory:"Memory",port:"Port",source:"Source",updateBtn:"Download",sheetNone:"none",
+peersSub:"PocketLab phones on your network",termHintShort:"Terminal",coolTemp:"Temperature"}};
 const lang=(navigator.language||"en").toLowerCase().startsWith("tr")?"tr":"en";
 document.documentElement.lang=lang;
 const t=(k,v)=>{let s=(L[lang][k]??L.en[k]??k);if(v)for(const x in v)s=s.replace("{"+x+"}",v[x]);return s;};
@@ -225,23 +350,46 @@ const gb=mb=>(mb/1024).toFixed(1);
 const fmtSize=b=>b>1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
 const fmtTime=ms=>new Date(ms).toLocaleString(lang==="tr"?"tr-TR":"en-GB",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 function bar(p,inv){p=Math.max(0,Math.min(100,p));const c=inv?(p<15?"bad":p<30?"warn":""):(p>90?"bad":p>75?"warn":"");return `<div class="bar"><i class="${c}" style="width:${p}%"></i></div>`;}
-const ICON={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',svc:'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/>',peers:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',term:'<path d="M4 6l6 6-6 6M13 18h7"/>',set:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',open:'<path d="M7 17L17 7M8 7h9v9"/>',restart:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',log:'<path d="M4 6h16M4 12h16M4 18h10"/>',back:'<path d="M15 5l-7 7 7 7"/>',key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>'};
-const svg=k=>`<svg class="i" viewBox="0 0 24 24">${ICON[k]}</svg>`;
-const LOGO=`<svg class="logo" viewBox="0 0 108 108"><rect width="108" height="108" rx="24" fill="#0F1115"/><path fill="#4CC38A" d="M44,28h20a5,5 0 0 1 5,5v42a5,5 0 0 1 -5,5h-20a5,5 0 0 1 -5,-5v-42a5,5 0 0 1 5,-5z"/><path fill="#0F1115" d="M45,35h18v32h-18z"/><path fill="#4CC38A" d="M48,40h12v3h-12z M48,47h12v3h-12z M48,54h12v3h-12z"/><circle cx="54" cy="70.2" r="1.8" fill="#0F1115"/></svg>`;
+const ICON={folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',sync:'<path d="M20 8a8 8 0 0 0-14-2M4 16a8 8 0 0 0 14 2"/><path d="M6 3v4h4M18 21v-4h-4"/>',drive:'<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M5 13l2-8h10l2 8M7 16.5h.01"/>',bell:'<path d="M6 17v-6a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/>',music:'<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',cloud:'<path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 11a3.5 3.5 0 0 1-.5 7z"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',wifi:'<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',archive:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',wrench:'<path d="M14.5 6.5a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3z"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',alert:'<path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>',power:'<path d="M12 3v9M6.5 6.5a8 8 0 1 0 11 0"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',svc:'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/>',peers:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',term:'<path d="M4 6l6 6-6 6M13 18h7"/>',set:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',open:'<path d="M7 17L17 7M8 7h9v9"/>',restart:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',log:'<path d="M4 6h16M4 12h16M4 18h10"/>',back:'<path d="M15 5l-7 7 7 7"/>',key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>'};
+const svg=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]||""}</svg>`;
+const SVC_ICON={filebrowser:"folder",caddy:"globe",syncthing:"sync",dufs:"drive",ntfy:"bell",navidrome:"music",cloudflared:"cloud"};
+const svcState=s=>s.state||(s.running?(s.healthy?"running":"starting"):(s.enabled&&s.lastExit?"failed":"stopped"));
+const LED={running:"on",starting:"start",failed:"err",stopped:""};
+const ROWC={running:"run",starting:"start",failed:"err",stopped:""};
+// Üst üste açılan ekranlar (alt sayfa, günlük, ayar alt sayfası) geri tuşuyla sırayla kapanır.
+const ovStack=[];
+function pushOv(close){ovStack.push(close);history.pushState({ov:ovStack.length},"");}
+window.addEventListener("popstate",()=>{const c=ovStack.pop();if(c)c();});
+const LOGO=`<svg class="logo" viewBox="0 0 108 108"><rect width="108" height="108" rx="24" fill="#16181a"/><path fill="#4CC38A" d="M44,28h20a5,5 0 0 1 5,5v42a5,5 0 0 1 -5,5h-20a5,5 0 0 1 -5,-5v-42a5,5 0 0 1 5,-5z"/><path fill="#16181a" d="M45,35h18v32h-18z"/><path fill="#4CC38A" d="M48,40h12v3h-12z M48,47h12v3h-12z M48,54h12v3h-12z"/><circle cx="54" cy="70.2" r="1.8" fill="#16181a"/></svg>`;
 
 /* ---------- gezinme ---------- */
 const PAGE_IDS={home:"#p-home",svc:"#p-svc",peers:"#p-peers",term:"#p-term",set:"#p-set"};
+const WIDE=matchMedia("(min-width:840px),(max-height:520px) and (orientation:landscape)");
+function setNavOn(){document.querySelectorAll("#nav button").forEach((b,i)=>{b.classList.toggle("on",i===page);if(i===page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});}
+function applyPage(){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("cur"));
+  const id=PAGE_IDS[tabs[page]];if(WIDE.matches&&id)$(id).classList.add("cur");
+  setNavOn();
+}
 function buildNav(){
   tabs=role==="admin"?["home","svc","peers","term","set"]:["home","svc","peers"];
   ["term","set"].forEach(k=>{const el=$(PAGE_IDS[k]);if(el)el.style.display=tabs.includes(k)?"":"none";});
-  $("#nav").innerHTML=tabs.map((k,i)=>`<button data-i="${i}" class="${i===page?"on":""}">${svg(k)}<span>${t(k)}</span></button>`).join("");
+  $("#nav").innerHTML=tabs.map((k,i)=>`<button data-i="${i}" aria-label="${t(k)}"><span class="pill">${svg(k)}</span><span>${t(k)}</span></button>`).join("");
+  applyPage();
 }
 $("#nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)goPage(+b.dataset.i);});
-function goPage(i){const p=$("#pages");p.scrollTo({left:i*p.clientWidth,behavior:"smooth"});}
+function goPage(i){
+  if(WIDE.matches){page=i;applyPage();refresh();return;}
+  const p=$("#pages");p.scrollTo({left:i*p.clientWidth,behavior:"smooth"});
+}
 $("#pages").addEventListener("scroll",()=>{
+  if(WIDE.matches)return;
   const p=$("#pages");const n=Math.round(p.scrollLeft/p.clientWidth);
-  if(n!==page){page=n;document.querySelectorAll("#nav button").forEach((b,i)=>b.classList.toggle("on",i===page));refresh();}
+  if(n!==page){page=n;setNavOn();refresh();}
 });
+const onWide=()=>{applyPage();if(!WIDE.matches){const p=$("#pages");p.scrollTo({left:page*p.clientWidth});}};
+try{WIDE.addEventListener("change",onWide);}catch(e){WIDE.addListener(onWide);}
 // Klavye açıkken alt sekmeler gizlenir. Gizleme geri alınırken düzen kaymasın diye gecikmeli: yoksa
 // ▶ düğmesine basarken input odağı kaybolur, sekmeler geri gelir, düğme parmağın altından kayar ve dokunuş kaybolur.
 let kbdT=null;
@@ -295,108 +443,193 @@ async function wizard(){
 }
 
 /* ---------- ana ---------- */
+function meter(p,inv,label,force){
+  p=Math.max(0,Math.min(100,p));const f=Math.round(p/5);
+  const c=force!==undefined?force:(inv?(p<15?"bad":p<30?"warn":""):(p>90?"bad":p>75?"warn":""));
+  let x="";for(let i=0;i<20;i++)x+=`<i${i<f?' class="f"':""}></i>`;
+  return `<div class="meter ${c}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p)}" aria-label="${esc(label||"")}">${x}</div>`;
+}
+let compatCache=null,compatAt=0;
+function getCompat(){
+  if(role!=="admin")return null;
+  if(Date.now()-compatAt>30000){compatAt=Date.now();api("/api/compat").then(c=>{compatCache=c;}).catch(()=>{});}
+  return compatCache;
+}
+const HOME_FIX={"Pil muafiyeti":"requestBattery","Bildirim izni":"requestNotifications"};
+const SKIP_ATTN=new Set(["Servisler","Panel sunucusu"]);
 function renderHome(){
-  const d=state.device,u=state.update;
+  const d=state.device,u=state.update,sv=state.services;
   const ramUsed=d.ramTotalMb-d.ramFreeMb,stUsed=d.storageTotalMb-d.storageFreeMb,tp=d.batteryTemp;
-  const tcol=tp>=42?"var(--bad)":tp>=38?"var(--warn)":"inherit";
-  const upd=u&&u.available?`<div class="card" style="border-color:var(--accent);display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${t("updAvail",{v:esc(u.version)})}</b><button class="b pri" data-upd="1">${t("download")}</button></div>`:"";
+  const run=sv.filter(s=>svcState(s)==="running").length,failed=sv.filter(s=>svcState(s)==="failed").length,enabled=sv.filter(s=>s.enabled).length;
+  const hot=tp>=42,low=!d.charging&&d.batteryPct<15;
+  let lvl="on",title=t("heroOk");
+  if(failed){lvl="err";title=t("heroFail");}
+  else if(hot||low){lvl="start";title=hot?t("heroHot"):t("heroLow");}
+  else if(!enabled){lvl="idle";title=t("heroIdle");}
+  const sub=[enabled?t("heroSvc",{n:run,m:enabled}):t("heroNone"),t("heroUp",{v:fmtUp(d.uptimeSec)})].join(" · ")+`<div class="sub" style="white-space:nowrap">↓ ${d.rxMb} MB · ↑ ${d.txMb} MB</div>`;
   const url=d.ip?`http://${d.ip}:${state.panelPort}`:null;
-  $("#p-home").innerHTML=`${upd}<div class="tiles">
-    <div class="tile"><div class="k">${t("ram")}</div><div class="v">${gb(ramUsed)} <small>/ ${gb(d.ramTotalMb)} GB</small></div>${bar(ramUsed*100/d.ramTotalMb)}</div>
-    <div class="tile"><div class="k">${t("storage")}</div><div class="v">${gb(stUsed)} <small>/ ${gb(d.storageTotalMb)} GB</small></div>${bar(stUsed*100/d.storageTotalMb)}</div>
-    <div class="tile"><div class="k">${t("battery")}</div><div class="v">${d.charging?"⚡ ":""}${d.batteryPct}% <small style="color:${tcol}">· ${tp>0?tp.toFixed(1)+"°C":"—"}</small></div>${bar(d.batteryPct,true)}</div>
-    <div class="tile"><div class="k">${t("uptime")}</div><div class="v">${fmtUp(d.uptimeSec)}</div><div class="sub" style="margin-top:6px">${esc(d.abi)}</div></div></div>
-  <div class="card" style="margin-top:8px">
-    <div class="kv"><span class="sub">${t("address")}</span>${url&&state.panelLan?`<b data-copy="${esc(url)}">${esc(url)}</b>`:`<b>${state.panelLan?"—":t("lanOff")}</b>`}</div>
-    <div class="kv"><span class="sub">↓ ↑</span><b>${d.rxMb} MB · ${d.txMb} MB</b></div></div>
-  <div class="card" id="hist"></div>${role!=="admin"?`<button class="b" style="width:100%" id="lo">${t("logout")}</button>`:""}`;
+  const plate=!state.panelLan?`<div class="plate off">${svg("lock")}<span>${t("lanOff")}</span></div>`
+    :url?`<button class="plate" data-copy="${esc(url)}" aria-label="${t("address")}: ${esc(url)}"><span class="mono">${esc(url)}</span>${svg("copy")}</button>`
+    :`<div class="plate off">${svg("wifi")}<span>—</span></div>`;
+  const upd=u&&u.available?`<div class="banner"><b>${t("updAvail",{v:esc(u.version)})}</b><button class="b pri sm" data-upd="1">${t("download")}</button></div>`:"";
+  const cp=getCompat();
+  const items=cp?cp.checks.filter(c=>!c.ok&&!SKIP_ATTN.has(c.name)):[];
+  const attn=items.length?`<div class="attn" role="list" aria-label="${t("attention")}">${items.map(c=>`<div class="it" role="listitem"><span class="ico">${svg("alert")}</span><div class="tx"><b>${esc(c.name)}</b><span class="sub">${esc(c.detail)}</span></div>${HOME_FIX[c.name]&&bridge?`<button class="b sm" data-fix="${HOME_FIX[c.name]}">${t("fix")}</button>`:""}</div>`).join("")}</div>`:"";
+  const tcls=tp>=42?"bad":tp>=38?"warn":"cool";
+  $("#p-home").innerHTML=`<div class="ph"><h1>${esc(d.model)}</h1><div class="sub">PocketLab ${esc(u.current)} · Android ${esc(d.android)} · ${esc(d.abi)}</div></div>${upd}
+  <section class="hero" aria-live="polite"><div class="hd"><span class="led ${lvl}"></span><div><h2>${title}</h2><div class="sub">${sub}</div></div></div>${plate}</section>${attn}
+  <div class="tiles">
+    <div class="tile"><div class="k">${t("ram")}</div><div class="v">${gb(ramUsed)} <small>/ ${gb(d.ramTotalMb)} GB</small></div>${meter(ramUsed*100/d.ramTotalMb,false,t("ram"))}</div>
+    <div class="tile"><div class="k">${t("storage")}</div><div class="v">${gb(stUsed)} <small>/ ${gb(d.storageTotalMb)} GB</small></div>${meter(stUsed*100/d.storageTotalMb,false,t("storage"))}</div>
+    <div class="tile"><div class="k">${t("battery")}</div><div class="v">${d.charging?"⚡ ":""}${d.batteryPct}<small>%</small></div>${meter(d.batteryPct,true,t("battery"))}</div>
+    <div class="tile"><div class="k">${t("temp")}</div><div class="v">${tp>0?tp.toFixed(1):"—"}<small> °C</small></div>${meter(tp>0?(tp-20)*100/40:0,false,t("temp"),tcls)}</div></div>
+  <div class="card chart" id="hist"></div>${role!=="admin"?`<button class="b block" id="lo">${t("logout")}</button>`:""}`;
   renderHist();
   const lo=$("#lo");if(lo)lo.onclick=logout;
 }
 $("#p-home").addEventListener("click",e=>{
   if(e.target.closest("[data-upd]")&&state.update.url)openUrl(state.update.url);
   const c=e.target.closest("[data-copy]");if(c){copy(c.dataset.copy);toast(t("copied"));}
+  const f=e.target.closest("[data-fix]");if(f&&bridge&&bridge[f.dataset.fix]){bridge[f.dataset.fix]();compatAt=0;}
   const ch=e.target.closest("[data-hist]");if(ch){histSel=ch.dataset.hist;renderHist();}
   const rg=e.target.closest("[data-range]");if(rg){histRange=rg.dataset.range;renderHist(true);}
 });
 let lastHist=null,lastHistRange=null;
-function spark(vals,color,lo,hi){
-  if(vals.length<2)return `<div class="sub" style="padding:30px 0;text-align:center">—</div>`;
-  const w=300,h=84;if(lo===undefined)lo=Math.min(...vals);if(hi===undefined)hi=Math.max(...vals,lo+1);if(hi<=lo)hi=lo+1;
-  const pts=vals.map((v,i)=>(i*w/(vals.length-1)).toFixed(1)+","+(h-4-(Math.min(Math.max(v,lo),hi)-lo)*(h-8)/(hi-lo)).toFixed(1)).join(" ");
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:84px;display:block"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+function spark(vals,color,lo,hi,unit){
+  if(vals.length<2)return `<div class="sub" style="padding:36px 0;text-align:center">—</div>`;
+  const w=320,h=120;if(lo===undefined)lo=Math.min(...vals);if(hi===undefined)hi=Math.max(...vals,lo+1);if(hi<=lo)hi=lo+1;
+  const y=v=>(h-6-(Math.min(Math.max(v,lo),hi)-lo)*(h-12)/(hi-lo)).toFixed(1);
+  const pts=vals.map((v,i)=>(i*w/(vals.length-1)).toFixed(1)+","+y(v));
+  const grid=[0,.5,1].map(f=>`<line x1="0" x2="${w}" y1="${(6+f*(h-12)).toFixed(1)}" y2="${(6+f*(h-12)).toFixed(1)}" stroke="var(--line)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>`).join("");
+  return `<div class="plot"><span class="ax" style="top:0">${Math.round(hi)}${unit}</span><span class="ax" style="bottom:0">${Math.round(lo)}${unit}</span>
+    <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:120px;display:block" role="img" aria-label="${t(histSel)}">
+    <defs><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:${color};stop-opacity:.30"/><stop offset="1" style="stop-color:${color};stop-opacity:0"/></linearGradient></defs>
+    ${grid}<polygon points="0,${h} ${pts.join(" ")} ${w},${h}" fill="url(#ga)"/><polyline points="${pts.join(" ")}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div>`;
 }
 async function renderHist(force){
   const el=$("#hist");if(!el)return;
+  if(!lastHist)el.innerHTML=`<div class="skel"></div><div class="skel s"></div><div class="skel" style="height:80px"></div>`;
   if(force||lastHistRange!==histRange||!lastHist){try{lastHist=await api("/api/history?range="+histRange);lastHistRange=histRange;}catch(e){if(!lastHist)return;}}
   const h=lastHist;
-  const cfg={ram:{v:h.ram,unit:"%",col:"var(--accent)",lo:0,hi:100},temp:{v:h.temp,unit:"°C",col:"var(--warn)",lo:20,hi:50},cpu:{v:h.cpu,unit:"%",col:"var(--accent)",lo:0,hi:Math.max(10,...h.cpu)}}[histSel];
+  const cfg={ram:{v:h.ram,unit:"%",col:"var(--acc)",lo:0,hi:100},temp:{v:h.temp,unit:"°C",col:"var(--warn)",lo:20,hi:50},cpu:{v:h.cpu,unit:"%",col:"var(--acc)",lo:0,hi:Math.max(10,...h.cpu)}}[histSel];
   const last=cfg.v.length?cfg.v[cfg.v.length-1]:"—";
   const ranges=[["1h","range1"],["24h","range24"],["7d","range7"],["30d","range30"]];
-  el.innerHTML=`<div class="chips">${["ram","temp","cpu"].map(k=>`<button class="chip ${k===histSel?"on":""}" data-hist="${k}">${t(k)}</button>`).join("")}</div>
-    <div class="chips">${ranges.map(([k,n])=>`<button class="chip ${k===histRange?"on":""}" data-range="${k}">${t(n)}</button>`).join("")}</div>
-    <div class="hv"><span class="sub">${t(histSel)}</span><b>${last}${cfg.unit}</b></div>${spark(cfg.v,cfg.col,cfg.lo,cfg.hi)}`;
+  const el2=$("#hist");if(!el2)return;
+  el2.innerHTML=`<div class="seg" role="group">${["ram","temp","cpu"].map(k=>`<button class="${k===histSel?"on":""}" data-hist="${k}" aria-pressed="${k===histSel}">${t(k)}</button>`).join("")}</div>
+    <div class="seg" role="group">${ranges.map(([k,n])=>`<button class="${k===histRange?"on":""}" data-range="${k}" aria-pressed="${k===histRange}">${t(n)}</button>`).join("")}</div>
+    <div class="hv"><span class="sub">${t(histSel)}</span><b>${last}<span class="sub">${cfg.unit}</span></b></div>${spark(cfg.v,cfg.col,cfg.lo,cfg.hi,cfg.unit)}`;
 }
 
 /* ---------- servisler ---------- */
 function svcMeta(s){
+  const st=svcState(s);
   if(!s.available)return t("unavailable");
-  if(s.running)return s.healthy?`${s.rssMb} MB · CPU ${s.cpuPct}% · :${s.port}`:t("starting");
-  return s.lastExit?`${t("lastExit")}: ${esc(s.lastExit)}`:t("stopped");
+  if(st==="running")return `${t("st_running")} · ${s.rssMb} MB`;
+  if(st==="starting")return t("starting");
+  if(st==="failed")return `${t("st_failed")}${s.lastExit?": "+esc(s.lastExit):""}`;
+  return t("st_stopped");
 }
+const canOpen=s=>(s.running&&s.healthy&&s.id!=="cloudflared"&&s.lan!==false)||(s.running&&s.healthy&&s.id==="syncthing");
 function renderSvc(){
   if(document.activeElement&&document.activeElement.tagName==="SELECT"&&$("#p-svc").contains(document.activeElement))return; // seçim açıkken yeniden çizme
-  const cards=state.services.map(s=>{
-    const dot=s.running?(s.healthy?"on":"start"):(s.enabled&&s.lastExit?"err":"");
-    const open=s.running&&s.healthy&&s.id!=="cloudflared"&&s.lan!==false||(s.running&&s.healthy&&s.id==="syncthing")?`<button class="ib" data-open="${s.id}" title="${t("open")}">${svg("open")}</button>`:"";
-    const rs=s.running?`<button class="ib" data-restart="${s.id}" title="${t("restart")}">${svg("restart")}</button>`:"";
-    const key=s.creds?`<button class="ib" data-cred="${s.id}" title="${t("creds")}">${svg("key")}</button>`:"";
-    let extra="";
-    if(s.id==="cloudflared"){
-      extra=`<div class="ds" style="white-space:normal">${s.publicUrl?`${t("publicUrl")}: <b data-copy="${esc(s.publicUrl)}">${esc(s.publicUrl)}</b>`:""}</div>
-        <div class="bt"><span class="sub">${t("tunnelTarget")}</span><select data-tunnel style="flex:1;min-width:120px;padding:5px 8px">${state.tunnelTargets.map(x=>`<option value="${x}" ${x===state.tunnelTarget?"selected":""}>${x}</option>`).join("")}</select></div>`;
-    }
-    return `<div class="sv ${openSvc.has(s.id)?"open":""}" data-card="${s.id}">
-      <div class="top"><div class="dot ${dot}"></div><div class="nm">${esc(s.name)}${s.experimental?`<span class="tag">${t("experimental")}</span>`:""}</div>
-        <label class="sw"><input type="checkbox" data-toggle="${s.id}" ${s.enabled?"checked":""} ${s.available?"":"disabled"}><i></i></label></div>
-      <div class="ds">${esc(s.desc)}</div>
-      <div class="bt"><span class="meta">${svcMeta(s)}${!s.lan?` · ${t("lanOff")}`:""}</span>${open}${rs}${key}<button class="ib" data-log="${s.id}" title="${t("logs")}">${svg("log")}</button></div>${extra}
-      ${openSvc.has(s.id)?`<div class="ds sub" style="margin-top:4px">${t("license")}: ${esc(s.license||"—")} · ${t("ministry")} ${s.minRamMb} MB · ${t("rec")} ${s.recommendedRamMb} MB · ${t("disk")} ~${s.diskMb} MB</div>`:""}</div>`;
+  const sv=state.services,run=sv.filter(s=>svcState(s)==="running").length;
+  const rows=sv.map(s=>{
+    const st=svcState(s);
+    return `<div class="rrow ${ROWC[st]}" data-card="${s.id}" role="button" tabindex="0" aria-label="${esc(s.name)}, ${t("st_"+st)}">
+      <span class="ico">${svg(SVC_ICON[s.id]||"svc")}</span>
+      <div class="mid"><div class="nm"><span class="t">${esc(s.name)}</span><span class="port">:${s.port}</span></div>
+        <div class="meta"><span class="led ${LED[st]}"></span><span>${svcMeta(s)}</span>${s.experimental?`<span class="exp">· ${t("experimental")}</span>`:""}</div></div>
+      <label class="sw"><input type="checkbox" data-toggle="${s.id}" aria-label="${esc(s.name)}" ${s.enabled?"checked":""} ${s.available?"":"disabled"}><i></i></label></div>`;
   }).join("");
-  $("#p-svc").innerHTML=cards+`<button class="b" style="width:100%;margin-top:4px" data-log="_events">${t("events")}</button>`;
+  $("#p-svc").innerHTML=`<div class="ph"><h1>${t("svc")}</h1><div class="sub">${t("svcCount",{n:run,m:sv.length})}</div></div>
+    ${sv.length?`<div class="rack">${rows}</div>`:`<div class="empty"><div class="ico">${svg("svc")}</div><p>${t("svcEmpty")}</p></div>`}
+    <button class="b block foot-act" data-log="_events">${svg("log")} ${t("events")}</button>`;
+  if(sheetId)renderSheet();
 }
-$("#p-svc").addEventListener("change",async e=>{
+let sheetId=null,sheetCred=null;
+function sheetHtml(s){
+  const st=svcState(s),on=st==="running";
+  const head=`<div class="grab"></div><div class="sh-head"><span class="ico ${on?"on":""}">${svg(SVC_ICON[s.id]||"svc")}</span>
+    <div class="mid"><h2>${esc(s.name)}${s.experimental?`<span class="tag">${t("experimental")}</span>`:""}</h2>
+    <div class="sub"><span class="led ${LED[st]}"></span> ${t("st_"+st)}${st==="failed"&&s.lastExit?" · "+esc(s.lastExit):""}</div></div>
+    <button class="ib flat" data-sclose aria-label="${t("close")}">${svg("x")}</button></div>
+    <p class="sub" style="margin-top:12px">${esc(s.desc)}</p>`;
+  const stats=`<div class="stats"><div><span class="sub">${t("memory")}</span><b>${on?s.rssMb+" MB":"—"}</b></div><div><span class="sub">CPU</span><b>${on?s.cpuPct+"%":"—"}</b></div><div><span class="sub">${t("port")}</span><b>${s.port}</b></div></div>`;
+  const acts=`<div class="acts">${canOpen(s)?`<button class="b pri" data-open="${s.id}">${svg("open")}${t("open")}</button>`:`<button class="b" disabled>${svg("open")}${t("open")}</button>`}
+    <button class="b" data-restart="${s.id}" ${on?"":"disabled"}>${svg("restart")}${t("restart")}</button><button class="b" data-log="${s.id}">${svg("log")}${t("logs")}</button></div>`;
+  const sw=`<div class="kv grp"><b>${t("sheetOn")}</b><label class="sw"><input type="checkbox" data-toggle="${s.id}" ${s.enabled?"checked":""} ${s.available?"":"disabled"}><i></i></label></div>`;
+  let extra="";
+  if(s.creds){
+    const c=sheetCred&&sheetCred.id===s.id?sheetCred:null;
+    extra+=`<div class="grp">${c?`<div class="cred"><span class="sub">${t("credUser")}</span><span class="mono">${esc(c.user)}</span><button class="ib flat" data-copy="${esc(c.user)}" aria-label="${t("copied")}">${svg("copy")}</button></div>
+      <div class="cred"><span class="sub">${t("credPass")}</span><span class="mono">${esc(c.password)}</span><button class="ib flat" data-copy="${esc(c.password)}" aria-label="${t("copied")}">${svg("copy")}</button></div>`
+      :`<button class="b block" data-cred="${s.id}">${svg("key")}${t("showCreds")}</button>`}</div>`;
+  }
+  if(s.id==="cloudflared"){
+    extra+=`<div class="grp"><label class="l" style="margin-top:0">${t("tunnelTarget")}</label><select data-tunnel>${state.tunnelTargets.map(x=>`<option value="${x}" ${x===state.tunnelTarget?"selected":""}>${x}</option>`).join("")}</select>
+      ${s.publicUrl?`<div class="cred" style="margin-top:8px"><span class="sub">${t("publicUrl")}</span><span class="mono">${esc(s.publicUrl)}</span><button class="ib flat" data-copy="${esc(s.publicUrl)}" aria-label="${t("copied")}">${svg("copy")}</button></div>`:""}</div>`;
+  }
+  const dep=(s.dependencies||[]).join(", ")||t("sheetNone");
+  const info=`<div class="grp"><div class="kv"><span class="sub">${t("access")}</span><b>${s.lan===false?t("accessLocal"):t("accessLan")}</b></div>
+    <div class="kv"><span class="sub">${t("license")}</span><b>${esc(s.license||"—")}</b></div>
+    <div class="kv"><span class="sub">${t("ministry")} / ${t("rec")}</span><b>${s.minRamMb} / ${s.recommendedRamMb} MB</b></div>
+    <div class="kv"><span class="sub">${t("disk")}</span><b>~${s.diskMb} MB</b></div>
+    <div class="kv"><span class="sub">${t("requires")}</span><b>${esc(dep)}</b></div></div>`;
+  return head+stats+acts+sw+extra+info;
+}
+function renderSheet(){
+  const s=state.services.find(x=>x.id===sheetId);if(!s)return closeSheetNow();
+  const sh=$("#sheet"),p=sh.querySelector(".sheet-p");
+  if(p&&sh.contains(document.activeElement)&&/SELECT|INPUT/.test(document.activeElement.tagName)&&document.activeElement.type!=="checkbox")return;
+  const top=p?p.scrollTop:0;
+  sh.innerHTML=`<div class="scrim" data-sclose></div><div class="sheet-p" role="dialog" aria-modal="true" aria-label="${esc(s.name)}">${sheetHtml(s)}</div>`;
+  sh.querySelector(".sheet-p").scrollTop=top;
+}
+function openSheet(id){
+  sheetId=id;sheetCred=null;const sh=$("#sheet");
+  sh.classList.add("show");sh.setAttribute("aria-hidden","false");renderSheet();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>sh.classList.add("in")));
+  pushOv(closeSheetNow);
+}
+function closeSheetNow(){
+  const sh=$("#sheet");sh.classList.remove("in");sheetId=null;sheetCred=null;sh.setAttribute("aria-hidden","true");
+  setTimeout(()=>{if(!sheetId){sh.classList.remove("show");sh.innerHTML="";}},260);
+}
+async function svcChange(e){
   if(e.target.dataset.tunnel!==undefined){try{await api("/api/settings",{body:{tunnelTarget:e.target.value}});toast(t("saved"));setTimeout(refresh,800);}catch(x){toast(x.message,true);}return;}
   const id=e.target.dataset.toggle;if(!id)return;
-  try{await api(`/api/service/${id}/${e.target.checked?"start":"stop"}`,{body:{}});}catch(x){toast(x.message,true);}
+  try{await api(`/api/service/${id}/${e.target.checked?"start":"stop"}`,{body:{}});}catch(x){toast(x.message,true);e.target.checked=!e.target.checked;}
   setTimeout(refresh,800);
-});
-$("#p-svc").addEventListener("click",async e=>{
+}
+async function svcClick(e){
   const c=e.target.closest("[data-copy]");if(c){copy(c.dataset.copy);toast(t("copied"));return;}
+  if(e.target.closest("[data-sclose]")){history.back();return;}
   const b=e.target.closest("button");
   if(b){
     if(b.dataset.open){const s=state.services.find(x=>x.id===b.dataset.open);openUrl(`http://${location.hostname||"127.0.0.1"}:${s.port}/`);}
     if(b.dataset.restart){b.disabled=true;try{await api(`/api/service/${b.dataset.restart}/restart`,{body:{}});}catch(x){toast(x.message,true);}setTimeout(refresh,1500);}
     if(b.dataset.log)openLog(b.dataset.log==="_events"?null:b.dataset.log);
-    if(b.dataset.cred){try{const c=await api(`/api/service/${b.dataset.cred}/credentials`);copy(c.password);toast(`${t("user_")}: ${c.user} · ${t("pass_")}: ${c.password} (${t("copied")})`,false,20000);}catch(x){toast(x.message,true);}}
+    if(b.dataset.cred){try{const c=await api(`/api/service/${b.dataset.cred}/credentials`);sheetCred={id:b.dataset.cred,user:c.user,password:c.password};renderSheet();}catch(x){toast(x.message,true);}}
     return;
   }
   if(e.target.closest(".sw")||e.target.closest("select"))return;
   const card=e.target.closest("[data-card]");
-  if(card){const id=card.dataset.card;openSvc.has(id)?openSvc.delete(id):openSvc.add(id);renderSvc();}
-});
+  if(card)openSheet(card.dataset.card);
+}
+$("#p-svc").addEventListener("change",svcChange);$("#sheet").addEventListener("change",svcChange);
+$("#p-svc").addEventListener("click",svcClick);$("#sheet").addEventListener("click",svcClick);
+$("#p-svc").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.dataset.card){e.preventDefault();openSheet(e.target.dataset.card);}});
 
 /* ---------- günlük ---------- */
 function openLog(id){
   logSel=id;const ov=$("#logview");
-  ov.innerHTML=`<div class="ovtop"><button class="ib" id="lv-back" title="${t("back")}">${svg("back")}</button>
+  ov.innerHTML=`<div class="ovtop"><button class="ib" id="lv-back" aria-label="${t("back")}">${svg("back")}</button>
     <select id="lv-sel"><option value="_events">${t("events")}</option>${state.services.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div><pre class="tout" id="lv-box"></pre>`;
   $("#lv-sel").value=id||"_events";
   $("#lv-back").onclick=()=>history.back();
   $("#lv-sel").onchange=e=>{logSel=e.target.value==="_events"?null:e.target.value;loadLog(true);};
-  ov.classList.add("show");history.pushState({log:1},"");loadLog(true);
+  ov.classList.add("show");pushOv(()=>$("#logview").classList.remove("show"));loadLog(true);
 }
-window.addEventListener("popstate",()=>$("#logview").classList.remove("show"));
 async function loadLog(force){
   const box=$("#lv-box");if(!box||!$("#logview").classList.contains("show"))return;
   const near=box.scrollHeight-box.scrollTop-box.clientHeight<40;
@@ -419,7 +652,7 @@ async function peerFetch(p,path,body){
 }
 let peersBuilt=false;
 function buildPeers(){
-  $("#p-peers").innerHTML=`<div id="peer-list"></div><button class="b" id="p-add" style="width:100%">+ ${t("addPhone")}</button>
+  $("#p-peers").innerHTML=`<div class="ph"><h1>${t("peers")}</h1><div class="sub">${t("peersSub")}</div></div><div id="peer-list"></div><button class="b block" id="p-add">${svg("plus")} ${t("addPhone")}</button>
     <div class="card" id="peer-form" style="display:none;margin-top:8px">
       <label class="l" style="margin-top:0">${t("phoneName")}</label><input type="text" id="pn" autocomplete="off">
       <label class="l">${t("phoneAddr")}</label><input type="text" id="pa" autocapitalize="off" autocomplete="off">
@@ -442,10 +675,10 @@ function buildPeers(){
 async function renderPeers(){
   if(!peersBuilt)buildPeers();
   const peers=loadPeers();
-  if(!peers.length){$("#peer-list").innerHTML=`<div class="card sub">${t("peerHelp")}</div>`;return;}
+  if(!peers.length){$("#peer-list").innerHTML=`<div class="empty"><div class="ico">${svg("peers")}</div><b style="color:var(--text)">${t("noPeers")}</b><p style="margin-top:6px">${t("peerHelp")}</p></div>`;return;}
   const cards=await Promise.all(peers.map(async(p,i)=>{
     try{const st=await peerFetch(p,"/api/state");const d=st.device;const run=st.services.filter(s=>s.running).length;const ramP=Math.round((d.ramTotalMb-d.ramFreeMb)*100/d.ramTotalMb);
-      return `<div class="sv"><div class="top"><div class="dot on"></div><div class="nm">${esc(p.name)}</div><button class="ib" data-popen="${i}" title="${t("open")}">${svg("open")}</button></div>
+      return `<div class="sv"><div class="top"><div class="dot on"></div><div class="nm">${esc(p.name)}</div><button class="ib flat" data-popen="${i}" aria-label="${t("open")}">${svg("open")}</button></div>
         <div class="ds">${esc(d.model)}</div><div class="bt"><span class="meta">${t("ram")} ${ramP}% · ${t("battery")} ${d.batteryPct}%${d.charging?" ⚡":""}${d.batteryTemp>0?" · "+d.batteryTemp.toFixed(1)+"°C":""} · ${run}/${st.services.length} ${t("svcRunning")} · ${fmtUp(d.uptimeSec)}</span>
         <button class="b sm dang" data-prem="${i}">${t("remove")}</button></div></div>`;
     }catch(e){const msg=e.message==="auth"?t("relogin"):t("unreachable");
@@ -483,15 +716,19 @@ async function runTerm(preset){
 }
 
 /* ---------- ayarlar ---------- */
-const sec=(id,title,sm,body)=>`<details id="d-${id}"><summary><span>${title}</span><span class="sm">${sm||""}</span></summary><div class="body" id="b-${id}">${body||""}</div></details>`;
+const SEC_ICON={compat:"shield",general:"set",net:"wifi",sec:"lock",bk:"archive",alerts:"bell",files:"folder",about:"info",dev:"wrench"};
+const sec=(id,title,sm,body)=>`<details id="d-${id}"><summary><span class="si">${svg(SEC_ICON[id]||"set")}</span><span class="st">${title}</span><span class="sm">${sm||""}</span></summary><div class="body" id="b-${id}">${body||""}</div></details>`;
+const grp=x=>`<div class="group">${x}</div>`;
+let subRestore=null;
 const line=x=>`<div class="chk"><span class="ic ${x.ok?"ok":x.critical?"no":"maybe"}">${x.ok?"✓":x.critical?"✗":"!"}</span><div><b>${esc(x.name)}</b><br><span class="sub">${esc(x.detail)}</span></div></div>`;
 async function buildSet(){
   setBuilt=true;
+  const prevOpen=(document.querySelector("#p-set details[open]")||{}).id||null;
   const [compat,a]=await Promise.all([api("/api/compat"),api("/api/alerts")]);
   const bad=compat.checks.filter(x=>!x.ok),okN=compat.checks.length-bad.length;
   const c=a.config,f=state.files,u=state.update,d=state.device;
   const hist=a.history.slice(0,5).map(x=>`<div class="chk"><div><span class="sub">${new Date(x.time).toLocaleTimeString()}</span><br>${esc(x.text)}</div></div>`).join("")||`<div class="sub">${t("noAlerts")}</div>`;
-  $("#p-set").innerHTML=
+  $("#p-set").innerHTML=`<div class="ph"><h1>${t("set")}</h1></div>`+grp(
   sec("compat",t("compat"),bad.length?`<span style="color:var(--warn)">${t("issues",{n:bad.length})}</span>`:t("okShort"),
     `${bad.map(line).join("")}<div class="sub" style="padding:6px 0">${t("checksOk",{n:okN})}</div>
      <div id="allchk" style="display:none">${compat.checks.filter(x=>x.ok).map(line).join("")}</div>
@@ -500,11 +737,11 @@ async function buildSet(){
   sec("general",t("general"),"",
     `<div class="kv"><span>${t("autostart")}</span><label class="sw"><input type="checkbox" id="s-auto" ${state.autostart?"checked":""}><i></i></label></div>
      <div class="kv"><span>${t("updCheck")}<br><span class="sub">${t("updNote")}</span></span><label class="sw"><input type="checkbox" id="u-ch" ${u.enabled?"checked":""}><i></i></label></div>
-     <div class="row" style="margin-top:8px"><button class="b" id="s-copy">${t("report")}</button><button class="b" id="s-share">${t("share")}</button></div>`)+
-  sec("net",t("network"),"",`<div id="netbody" class="sub">…</div>`)+
-  sec("sec",t("security"),"",`<div id="secbody" class="sub">…</div>`)+
-  sec("bk",t("backups"),"",`<div id="bkbody" class="sub">…</div>`)+
-  sec("alerts",t("alerts"),c.enabled?"●":"○",
+     <div class="row" style="margin-top:8px"><button class="b" id="s-copy">${t("report")}</button><button class="b" id="s-share">${t("share")}</button></div>`))+grp(
+  sec("net",t("network"),"",`<div id="netbody"><div class="skel"></div><div class="skel s"></div></div>`)+
+  sec("sec",t("security"),"",`<div id="secbody"><div class="skel"></div><div class="skel s"></div></div>`)+
+  sec("bk",t("backups"),"",`<div id="bkbody"><div class="skel"></div><div class="skel s"></div></div>`))+grp(
+  sec("alerts",t("alerts"),c.enabled?`<span class="led on"></span>`:"",
     `<div class="kv"><b>${t("alertsOn")}</b><label class="sw"><input type="checkbox" id="a-en" ${c.enabled?"checked":""}><i></i></label></div><div class="sub">${t("heatNote")}</div>
      <label class="l">${t("tempLimit")}</label><input type="number" id="a-temp" min="35" max="60" value="${c.tempLimit}">
      <label class="l">${t("lowBat")}</label><input type="number" id="a-low" min="5" max="50" value="${c.lowBattery}">
@@ -514,7 +751,7 @@ async function buildSet(){
   sec("files",t("filesAccess"),"",
     `${f.sharedSupported?`<div class="kv"><span><b>${t("sharedRoot")}</b><br><span class="sub">${t("sharedHelp")}</span></span><label class="sw"><input type="checkbox" id="f-sh" ${f.sharedOn?"checked":""}><i></i></label></div>
       ${f.sharedOn&&!f.sharedGranted?`<div class="row"><button class="b pri" id="f-perm">${t("grantAccess")}</button></div>`:""}`:`<div class="sub">${t("sharedUnsupported")}</div>`}
-     <div class="sub" style="margin-top:8px;word-break:break-all">${t("currentRoot")}: ${esc(f.root)}</div>`)+
+     <div class="sub" style="margin-top:8px;word-break:break-all">${t("currentRoot")}: ${esc(f.root)}</div>`))+grp(
   sec("about",t("about"),"",
     `<div class="kv"><span class="sub">${t("device")}</span><b>${esc(d.model)}</b></div><div class="kv"><span class="sub">Android</span><b>${esc(d.android)}</b></div>
      <div class="kv"><span class="sub">ABI</span><b>${esc(d.abi)}</b></div><div class="kv"><span class="sub">${t("ram")}</span><b>${gb(d.ramTotalMb)} GB</b></div>
@@ -529,7 +766,7 @@ async function buildSet(){
        <div class="row" style="margin-top:6px"><button class="b pri" id="dv-share">${t("devShare")}</button><button class="b" id="dv-copy">${t("devCopy")}</button><button class="b" id="dv-show">${t("devShow")}</button></div>
        <div class="sub" style="margin-top:6px">${t("devFile")}</div>
        <pre class="mono" id="dv-rep" style="display:none;margin-top:6px;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word"></pre></div>
-     <div class="row" style="margin-top:12px"><button class="b dang" id="dv-off">${t("devOff")}</button></div>`):"");
+     <div class="row" style="margin-top:12px"><button class="b dang" id="dv-off">${t("devOff")}</button></div>`):""));
   $("#s-all").onclick=()=>{const x=$("#allchk");x.style.display=x.style.display==="none"?"block":"none";};
   $("#s-wiz").onclick=wizard;$("#s-oem").onclick=()=>openUrl(compat.oemGuide);
   $("#s-self").onclick=async()=>{const b=$("#s-self");b.disabled=true;$("#selfout").innerHTML=`<div class="sub" style="padding-top:6px">${t("running")}</div>`;
@@ -547,10 +784,16 @@ async function buildSet(){
   if($("#f-sh"))$("#f-sh").onchange=async e=>{await api("/api/settings",{body:{fbShared:e.target.checked}});if(e.target.checked&&!state.files.sharedGranted&&bridge)bridge.requestAllFiles();setTimeout(()=>{setBuilt=false;buildSet();},2000);};
   if($("#f-perm"))$("#f-perm").onclick=()=>bridge&&bridge.requestAllFiles();
   // ağır bölümler açılınca yüklenir
+  document.querySelectorAll("#p-set details").forEach(d=>d.addEventListener("toggle",()=>{
+    if(d.open){if(subRestore===d.id){subRestore=null;return;}pushOv(()=>{const x=$("#"+d.id);if(x)x.open=false;});}
+  }));
   $("#d-net").addEventListener("toggle",e=>{if(e.target.open)loadNet();});
   $("#d-sec").addEventListener("toggle",e=>{if(e.target.open)loadSec();});
   $("#d-bk").addEventListener("toggle",e=>{if(e.target.open)loadBk();});
+  if(prevOpen&&$("#"+prevOpen)){subRestore=prevOpen;$("#"+prevOpen).open=true;}
 }
+// Açık ayar alt sayfasında üst çubuğa dokunmak geri tuşu gibi çalışır.
+$("#p-set").addEventListener("click",e=>{const sm=e.target.closest("summary");if(sm&&sm.parentElement.open){e.preventDefault();history.back();}});
 /* ---------- geliştirici modu (sürüme 10 dokunuş) ---------- */
 let vTaps=0,vTime=0,devTimer=null,devRep="";
 async function versionTap(){
