@@ -11,8 +11,8 @@ android {
         applicationId = "net.pocketlab.app"
         minSdk = 28          // Android 9.0
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.2.1"
+        versionCode = 5
+        versionName = "0.2.2"
     }
 
     // Her mimari için ayrı (küçük) APK + hepsini içeren evrensel APK.
